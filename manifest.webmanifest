@@ -1,0 +1,9 @@
+{
+  "name": "DoomBreak — Stress Relief & Brain IQ Game",
+  "short_name": "DoomBreak",
+  "description": "Gen-Z Doomsday-themed stress relief game, IQ mini-games, and anti-doomscrolling habit tracker.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0B0E14",
+  "theme_color": "#2EE59D"
+}

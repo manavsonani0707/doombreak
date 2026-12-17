@@ -1,0 +1,223 @@
+import { getEffectiveLevel, recordGameWin } from './state.js';
+import { playGentleNudge, playTap, playWin } from './sound.js';
+import { pickLine } from './mascot.js';
+
+function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function buildPairPuzzle(level) {
+  const target = level === 1 ? 15 + Math.floor(Math.random() * 10) : 24 + Math.floor(Math.random() * 26);
+  const a1 = 3 + Math.floor(Math.random() * (target - 6));
+  const b1 = target - a1;
+
+  let a2 = 3 + Math.floor(Math.random() * (target - 6));
+  while (a2 === a1 || a2 === b1) {
+    a2 = 3 + Math.floor(Math.random() * (target - 6));
+  }
+  const b2 = target - a2;
+
+  const distractors = [];
+  while (distractors.length < 2) {
+    const cand = 2 + Math.floor(Math.random() * (target - 3));
+    const existing = [a1, b1, a2, b2, ...distractors];
+    const formsAccidentalPair = existing.some((x) => x + cand === target);
+    if (!existing.includes(cand) && !formsAccidentalPair) {
+      distractors.push(cand);
+    }
+  }
+
+  const bubbles = shuffle([a1, b1, a2, b2, ...distractors]);
+  return { mode: 'pairs', target, bubbles };
+}
+
+function buildComparePuzzle(level) {
+  const baseA = level === 1 ? 12 + Math.floor(Math.random() * 9) : 16 + Math.floor(Math.random() * 18);
+  const mulA = 3 + Math.floor(Math.random() * 5);
+  const valA = baseA * mulA;
+
+  const offset = (Math.random() > 0.5 ? 1 : -1) * (3 + Math.floor(Math.random() * 9));
+  const valB = valA + offset;
+  const mulB = 3 + Math.floor(Math.random() * 5);
+  const baseB = Math.max(4, Math.round(valB / mulB));
+  const actualB = baseB * mulB;
+
+  const eqA = `${baseA} × ${mulA}`;
+  const eqB = `${baseB} × ${mulB}`;
+
+  if (valA === actualB) {
+    return buildComparePuzzle(level);
+  }
+
+  return {
+    mode: 'compare',
+    eqA,
+    eqB,
+    valA,
+    valB: actualB,
+    winner: valA > actualB ? 'A' : 'B'
+  };
+}
+
+export function mountNumberFlow(container, { onComplete, markBrainSpark = true } = {}) {
+  const level = getEffectiveLevel();
+  const useCompare = Math.random() > 0.5;
+
+  if (useCompare) {
+    const puz = buildComparePuzzle(level);
+    let solved = false;
+    let attempts = 0;
+
+    container.innerHTML = `
+      <div class="arena-top">
+        <div>
+          <span class="game-chip chip-coral">Number Flow</span>
+          <div class="small muted">Estimate calmly—which expression is larger?</div>
+        </div>
+      </div>
+
+      <div class="choice-stack" style="margin-top:18px;">
+        <button type="button" class="choice-btn" data-side="A" style="text-align:center; font-size:1.25rem; font-family:var(--font-display);">${puz.eqA}</button>
+        <button type="button" class="choice-btn" data-side="B" style="text-align:center; font-size:1.25rem; font-family:var(--font-display);">${puz.eqB}</button>
+      </div>
+      <div id="nf-feedback"></div>
+    `;
+
+    container.querySelectorAll('.choice-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (solved) return;
+        const side = btn.dataset.side;
+        if (side === puz.winner) {
+          solved = true;
+          btn.classList.add('correct');
+          playWin();
+          recordGameWin({
+            axis: 'agility',
+            solvedFirstTry: attempts === 0,
+            markBrainSpark
+          });
+          const fb = container.querySelector('#nf-feedback');
+          fb.innerHTML = `
+            <div class="feedback-note">
+              <strong>${pickLine('win')}</strong><br/>
+              <span class="small muted">${puz.eqA} = ${puz.valA}, and ${puz.eqB} = ${puz.valB}.</span>
+              <div style="margin-top:12px;">
+                <button type="button" class="pill-btn primary" id="nf-next">Continue</button>
+              </div>
+            </div>
+          `;
+          fb.querySelector('#nf-next').addEventListener('click', () => {
+            if (onComplete) onComplete({ axis: 'agility' });
+          });
+        } else {
+          attempts += 1;
+          btn.classList.add('gentle-wrong');
+          playGentleNudge();
+          container.querySelector('#nf-feedback').innerHTML = `<div class="feedback-note">${pickLine('miss')}</div>`;
+        }
+      });
+    });
+    return;
+  }
+
+  // Pair sum mode
+  const puz = buildPairPuzzle(level);
+  let selectedIndices = [];
+  let matchedIndices = new Set();
+  let pairsFound = 0;
+  let mistakes = 0;
+
+  function render() {
+    container.innerHTML = `
+      <div class="arena-top">
+        <div>
+          <span class="game-chip chip-coral">Number Flow</span>
+          <div class="small muted">Find <strong>2 pairs</strong> that add up to <strong>${puz.target}</strong></div>
+        </div>
+        <span class="pill-btn">${pairsFound} / 2 pairs</span>
+      </div>
+
+      <div class="bubble-grid">
+        ${puz.bubbles
+          .map((num, idx) => {
+            const cls = matchedIndices.has(idx)
+              ? 'matched'
+              : selectedIndices.includes(idx)
+              ? 'selected'
+              : '';
+            return `<button type="button" class="num-bubble ${cls}" data-idx="${idx}" ${
+              matchedIndices.has(idx) ? 'disabled' : ''
+            }>${num}</button>`;
+          })
+          .join('')}
+      </div>
+      <div id="nf-feedback"></div>
+    `;
+
+    container.querySelectorAll('.num-bubble').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (pairsFound >= 2) return;
+        const idx = Number(btn.dataset.idx);
+        if (matchedIndices.has(idx)) return;
+
+        playTap();
+        if (selectedIndices.includes(idx)) {
+          selectedIndices = selectedIndices.filter((i) => i !== idx);
+          render();
+          return;
+        }
+
+        selectedIndices.push(idx);
+        if (selectedIndices.length < 2) {
+          render();
+          return;
+        }
+
+        const [i1, i2] = selectedIndices;
+        const sum = puz.bubbles[i1] + puz.bubbles[i2];
+        if (sum === puz.target) {
+          matchedIndices.add(i1);
+          matchedIndices.add(i2);
+          selectedIndices = [];
+          pairsFound += 1;
+          render();
+
+          if (pairsFound >= 2) {
+            playWin();
+            recordGameWin({
+              axis: 'agility',
+              solvedFirstTry: mistakes === 0,
+              markBrainSpark
+            });
+            const fb = container.querySelector('#nf-feedback');
+            fb.innerHTML = `
+              <div class="feedback-note">
+                <strong>${pickLine('win')}</strong><br/>
+                <span class="small muted">Both ${puz.target}-sum pairs spotted smoothly.</span>
+                <div style="margin-top:12px;">
+                  <button type="button" class="pill-btn primary" id="nf-next">Continue</button>
+                </div>
+              </div>
+            `;
+            fb.querySelector('#nf-next').addEventListener('click', () => {
+              if (onComplete) onComplete({ axis: 'agility' });
+            });
+          }
+        } else {
+          mistakes += 1;
+          playGentleNudge();
+          selectedIndices = [];
+          render();
+          container.querySelector('#nf-feedback').innerHTML = `<div class="feedback-note">Those make ${sum} instead of ${puz.target}. Try another pair!</div>`;
+        }
+      });
+    });
+  }
+
+  render();
+}
