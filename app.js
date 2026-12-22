@@ -60,7 +60,7 @@ function openAiSetupModal() {
       </div>
 
       <p class="small muted" style="line-height:1.5; margin-top:4px;">
-        Power Nori with fresh jokes, personalized habit tips, and unlimited AI-generated Logic Flip riddles.
+        Power Nori with fresh jokes, personalized habit tips, and AI-generated Logic Flip riddles.
       </p>
 
       <div class="card-soft" style="padding:14px; margin:12px 0;">
@@ -77,7 +77,6 @@ function openAiSetupModal() {
         <input
           type="password"
           id="ai-key-input"
-          value="${savedKey}"
           placeholder="AIzaSy..."
           autocomplete="off"
           style="width:100%; padding:11px 14px; border-radius:12px; border:1px solid var(--border); background:var(--bg); font-family:inherit; font-size:0.92rem;"
@@ -92,6 +91,7 @@ function openAiSetupModal() {
     </div>
   `;
 
+  modalRoot.querySelector('#ai-key-input').value = savedKey;
   const close = () => {
     modalRoot.classList.add('hidden');
     modalRoot.innerHTML = '';
@@ -124,17 +124,19 @@ function openAiSetupModal() {
 
     saveBtn.disabled = true;
     saveBtn.textContent = 'Testing...';
-    statusEl.innerHTML = '<div class="feedback-note">Waking Nori up via Gemini 2.5 Flash...</div>';
+    statusEl.innerHTML = '<div class="feedback-note">Checking available Gemini models and testing Nori...</div>';
 
     try {
-      const reply = await testGeminiConnection(input);
+      const { reply, model } = await testGeminiConnection(input);
       saveApiKey(input);
       syncAiBadge();
       playWin();
-      statusEl.innerHTML = `<div class="feedback-note" style="background:var(--sage-soft); border-color:var(--sage);"><strong>Connected!</strong> Nori says: "${reply}"</div>`;
+      statusEl.innerHTML = `<div class="feedback-note" style="background:var(--sage-soft); border-color:var(--sage);"></div>`;
+      statusEl.firstElementChild.textContent = `Connected! ${model} · Nori says: "${reply}"`;
       navigate(currentRoute);
     } catch (err) {
-      statusEl.innerHTML = `<div class="feedback-note" style="background:var(--coral-soft); border-color:var(--coral);">Could not connect: ${err.message}</div>`;
+      statusEl.innerHTML = `<div class="feedback-note" style="background:var(--coral-soft); border-color:var(--coral);"></div>`;
+      statusEl.firstElementChild.textContent = `Could not connect: ${err.message}`;
     } finally {
       saveBtn.disabled = false;
       saveBtn.textContent = 'Save & Test Connection';

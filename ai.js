@@ -1,6 +1,46 @@
 const KEY_STORAGE = 'mindsip_gemini_key_v1';
-const GEMINI_MODEL = 'gemini-2.5-flash';
-const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`;
+const MODELS_URL = 'https://generativelanguage.googleapis.com/v1beta/models';
+let workingModel = '';
+
+// Only use stable, numbered Flash text models listed for the supplied key.
+// Prefer lightweight models for these short prompts. A listing alone isn't a successful test.
+async function listTextModels(apiKey) {
+  const names = new Set();
+  let token = '';
+  do {
+    const url = new URL(MODELS_URL);
+    url.searchParams.set('pageSize', '1000');
+    if (token) url.searchParams.set('pageToken', token);
+    const res = await fetch(url, {
+      headers: { 'x-goog-api-key': apiKey },
+      cache: 'no-store'
+    });
+    if (!res.ok) throw apiError(res.status, 'listing models');
+    const data = await res.json();
+    for (const model of data.models || []) {
+      if (model.supportedGenerationMethods?.includes('generateContent') &&
+          /^models\/gemini-\d+(?:\.\d+)?-flash(?:-lite)?$/.test(model.name) &&
+          model.name !== 'models/gemini-2.5-flash') {
+        names.add(model.name.slice('models/'.length));
+      }
+    }
+    token = data.nextPageToken;
+  } while (token);
+  return [...names].sort((a, b) =>
+    Number(b.endsWith('-lite')) - Number(a.endsWith('-lite')) ||
+    b.localeCompare(a, 'en', { numeric: true })
+  );
+}
+
+function apiError(status, stage) {
+  const hint = {
+    400: 'Check the key and request settings.',
+    401: 'Check the API key.',
+    403: 'Check project permissions and key restrictions.',
+    429: 'Check your project quota or try again later.'
+  }[status] || 'Check your Google AI Studio project and try again.';
+  return new Error(`Gemini HTTP ${status} while ${stage}. ${hint}`);
+}
 
 let serverProxyAvailable = false;
 
@@ -16,6 +56,7 @@ export function saveApiKey(key) {
   try {
     const trimmed = key.trim();
     if (!trimmed) {
+      workingModel = '';
       localStorage.removeItem(KEY_STORAGE);
     } else {
       localStorage.setItem(KEY_STORAGE, trimmed);
@@ -81,7 +122,7 @@ Write ONE short, funny, Gen-Z encouraging sentence (max 24 words) that helps the
   };
 }
 
-async function callDirectGemini(apiKey, promptText, expectJson) {
+async function callDirectGemini(apiKey, promptText, expectJson, testing = false) {
   const body = {
     contents: [{ parts: [{ text: promptText }] }],
     generationConfig: {
@@ -90,24 +131,33 @@ async function callDirectGemini(apiKey, promptText, expectJson) {
     }
   };
 
-  const res = await fetch(GEMINI_URL, {
+  // Recheck the available models on every setup test or after an unavailable model.
+  const send = model => fetch(`${MODELS_URL}/${model}:generateContent`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': apiKey
-    },
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
     body: JSON.stringify(body)
   });
 
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`Gemini API error (${res.status}): ${errText.slice(0, 140)}`);
+  const cached = testing ? '' : workingModel;
+  const choices = cached ? [cached] : await listTextModels(apiKey);
+  for (const model of choices) {
+    const res = await send(model);
+    if (res.status === 404) {
+      if (model === cached) {
+        workingModel = '';
+        choices.push(...(await listTextModels(apiKey)).filter(name => name !== cached));
+      }
+      continue;
+    }
+    if (!res.ok) throw apiError(res.status, 'calling ' + model);
+    const data = await res.json();
+    const text = data?.candidates?.[0]?.content?.parts
+      ?.filter(part => !part.thought).map(part => part.text || '').join('').trim();
+    if (!text) throw new Error('No text returned by ' + model + '.');
+    workingModel = model;
+    return text;
   }
-
-  const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-  if (!text) throw new Error('Empty response from Gemini');
-  return text.trim();
+  throw new Error('No usable stable Gemini Flash text model found for this project. Check AI Studio model access.');
 }
 
 export async function callNoriAI(task, payload = {}) {
@@ -153,7 +203,8 @@ export async function testGeminiConnection(apiKey) {
   const reply = await callDirectGemini(
     apiKey.trim(),
     'Say "Nori is awake and ready to fight doomscrolling!" in 10 words or fewer.',
-    false
+    false,
+    true
   );
-  return reply;
+  return { reply, model: workingModel };
 }
