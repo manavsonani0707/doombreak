@@ -91,6 +91,6 @@ export function worldPanel(s){
 }
 export function wireWorld(root,refresh){
  root.querySelectorAll('[data-world]').forEach(btn=>btn.onclick=()=>{
-   playTap();setHero(btn.dataset.world);refresh();root.querySelector('[aria-pressed=true][data-world]')?.focus({preventScroll:true});
+   playTap('hero',btn.dataset.world);setHero(btn.dataset.world);refresh();root.querySelector('[aria-pressed=true][data-world]')?.focus({preventScroll:true});
  });
 }

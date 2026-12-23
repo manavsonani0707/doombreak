@@ -85,7 +85,7 @@ export function renderToday(root,{navigate,guide}){
     ${s.tutorial?'<div class="welcome"><strong>New here?</strong> Try one puzzle, pause, then do a small habit. <button class="link" id="tour">Show me how</button><button id="skip">Skip</button></div>':''}
     <section class="world-card companion">
       <div class="buddy">
-        <div class="portrait" aria-hidden="true">${renderHeroSvg(s.heroId,'happy',80)}</div>
+        <button class="portrait" id="listen" aria-label="Play companion sound">${renderHeroSvg(s.heroId,'happy',80)}</button>
         <div><div class="kicker">Today’s companion</div><h2>${getActiveHero().name}</h2>
         <span class="small muted">${['Pick a target to begin.','One down. Two to go.','One more for a streak day.','You did it! See your rewards in My world.'][n]}</span></div>
       </div>
@@ -112,9 +112,10 @@ export function renderToday(root,{navigate,guide}){
       find('skip').onclick=()=>{setPreferences({tutorial:false});render()};
     }
     wireWorld(root,render);
+    find('listen').onclick=()=>{if(getState().soundEnabled)playTap('hero',getActiveHero().id);else document.getElementById('sound-toggle').focus()};
     (find('again')||find('do-scrollBreaker')).onclick=()=>openScrollBreaker({onFinished:render});
     if(find('do-brainSpark')) find('do-brainSpark').onclick=()=>navigate('gym');
-    find('do-microHabit').onclick=()=>{if(toggleMicroHabit())playWin();render()};
+    find('do-microHabit').onclick=()=>{if(toggleMicroHabit())playWin(countTasks(getState().daily)===3?'complete':'habit');else playTap();render()};
     if(find('swap')) find('swap').onclick=()=>openHabitModal(render);
   }
   render();

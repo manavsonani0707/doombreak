@@ -48,7 +48,7 @@ function guide(){
  if(getState().tutorial){setPreferences({tutorial:false});main.querySelector('.welcome')?.remove()}
 }
 $('guide').onclick=guide;
-$('sound-toggle').onclick=()=>{toggleSound();playTap()};
+$('sound-toggle').onclick=()=>{toggleSound();playTap('hero',getState().heroId)};
 function navigate(next){
  cleanup?.();
  route=next;
@@ -92,6 +92,7 @@ function openRating(){
  review.onchange=e=>{
    if(e.target.name!=='score')return;
    const v=Number(e.target.value),n=v*2;
+   playTap('rating',n);
    const color=['#e06a72','#e87554','#e68f38','#daa53d','#d99932','#62ad66','#259993','#569de1','#ab82ed','#efa727'][n-1];
    review.style.setProperty('--tone',color);
    review.querySelectorAll('label').forEach((l,i)=>l.classList.toggle('lit',i<n));

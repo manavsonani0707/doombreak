@@ -1071,3 +1071,4 @@ body:has(dialog[open]),body:has(.modal-root:not(.hidden)){overflow:hidden}
 #install[hidden]{display:none}
 @media(display-mode:standalone){#install{display:none}.bottom-nav{bottom:calc(10px + env(safe-area-inset-bottom))}}
 @media(max-width:400px){.buddy{padding:14px 12px 0;gap:10px}.portrait svg{width:64px;height:64px}}
+button.portrait{border:1px solid var(--border);cursor:pointer}button.portrait:active{transform:scale(.96)}

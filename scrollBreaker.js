@@ -1,5 +1,5 @@
 import { renderNoriSvg, pickLine } from './mascot.js';
-import { recordScrollBreakerWin } from './state.js';
+import { getState, countTasks, recordScrollBreakerWin } from './state.js';
 import { playTap, playWin } from './sound.js';
 import { mountPatternPulse } from './patternPulse.js';
 import { mountEchoGrid } from './echoGrid.js';
@@ -119,6 +119,7 @@ export function openScrollBreaker({ onFinished } = {}) {
   }
 
   function renderMicroReset() {
+    playTap('breathe');
     let secondsLeft = 15;
     const cue = EYE_CUES[Math.floor(Math.random() * EYE_CUES.length)];
 
@@ -159,7 +160,8 @@ export function openScrollBreaker({ onFinished } = {}) {
       clearInterval(resetTimer);
       resetTimer = null;
     }
-    playWin();
+    const day = getState().daily;
+    playWin(!day.scrollBreaker && countTasks(day)===2?'complete':'reset');
     recordScrollBreakerWin({ trigger: selectedTrigger, minutes: 15 });
 
     modalRoot.innerHTML = `

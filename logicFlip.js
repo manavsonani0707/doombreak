@@ -152,7 +152,7 @@ export function mountLogicFlip(container, { onComplete, markBrainSpark = true } 
       attempts=0; showHint=false; render();
     };
     container.querySelector('#lf-hint-btn').addEventListener('click', () => {
-      playTap();
+      playTap('hint');
       if(solved)return;
       showHint = true;
       render();

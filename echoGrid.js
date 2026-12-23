@@ -75,7 +75,7 @@ export function mountEchoGrid(container, { onComplete, markBrainSpark = true } =
         const target = container.querySelector(`.echo-tile[data-i="${cellIndex}"]`);
         if (target) {
           target.classList.add('lit');
-          playTile(step);
+          playTile(cellIndex);
         }
       }, 420 + step * 640);
 
@@ -108,7 +108,7 @@ export function mountEchoGrid(container, { onComplete, markBrainSpark = true } =
 
     if (idx === expected) {
       tile.classList.add('picked');
-      playTile(userStep);
+      playTile(idx);
       userStep += 1;
 
       if (userStep === expectedList.length) {

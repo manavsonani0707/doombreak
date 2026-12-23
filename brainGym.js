@@ -136,7 +136,7 @@ export function renderBrainGym(root) {
 
     root.querySelectorAll('[data-game]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        playTap();
+        playTap(btn.dataset.game);
         activeGameId = btn.dataset.game;
         render();
       });

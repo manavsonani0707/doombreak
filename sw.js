@@ -1,7 +1,7 @@
 // Cache only the game under this Pages path. Other sites share the origin.
 const base = self.registration.scope;
 const prefix = 'doombreak-shell-';
-const cacheName = prefix + '1';
+const cacheName = prefix + '2';
 const files = [
   'index.html','theme.css','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png',
   'app.js','ai.js','brainGym.js','echoGrid.js','logicFlip.js','mascot.js','mindGarden.js',
@@ -9,7 +9,7 @@ const files = [
 ].map(file => new URL(file, base).href);
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files)));
+  event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files.map(url => new Request(url, {cache:'reload'})))));
 });
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
@@ -28,7 +28,7 @@ self.addEventListener('fetch', event => {
   event.respondWith((async () => {
     const cache = await caches.open(cacheName);
     try {
-      const response = await fetch(request);
+      const response = await fetch(request, {cache:'no-cache'});
       if (response.ok) {
         await cache.put(key, response.clone()).catch(() => {});
         return response;
