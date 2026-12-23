@@ -64,3 +64,35 @@ export function forget(){
   votes={};
   try {localStorage.removeItem(memory)}catch{}
 }
+jokes.push(...`Why did the calendar panic? Its days were numbered.
+I tried a five-minute nap. My pillow negotiated overtime.
+Why did the computer wear glasses? It lost its contacts.
+My Wi-Fi and I are taking a break. We lost the connection.
+Why did the cookie go to the doctor? It felt crummy.
+My alarm and I have a deal. It rings, I pretend to listen.
+What did zero say to eight? Nice belt!
+Why did the bicycle take a nap? It was two-tired.
+I wrote a joke about a broken pencil. It was pointless.
+Why was the maths book upset? Too many problems.
+I asked my plants for advice. They said to branch out.
+Why did the programmer quit gardening? Too many bugs.
+My keyboard needs a holiday. It has two shifts and no breaks.
+What is a cloud’s favourite outfit? Thunderwear.
+My phone asked for space. I deleted three photos of my thumb.
+Why did the tomato blush? It saw the salad dressing.
+The moon opened a café. The food was great but there was no atmosphere.
+What do you call a sleeping dinosaur? A dino-snore.
+Why did the picture go to jail? It was framed.
+My socks started a band. They only play solos after laundry day.
+Why did the mushroom get invited? He was a fun guy.
+My fridge light comes on just to see if I’ve changed my mind.
+What did the ocean say to the beach? Nothing. It waved.
+Why did the scarecrow win a medal? Outstanding in his field.
+I joined a procrastination club. We’ll have our first meeting later.
+Why did the robot cross the road? It was programmed by a chicken.
+My suitcase is upset. I told it we weren’t going anywhere.
+What do snowmen eat for breakfast? Frosted flakes.
+I told a joke about construction. I’m still working on it.
+Why did the music teacher need a ladder? To reach the high notes.
+My desk is a museum of things I was about to do.
+What do you call a tiny computer concert? A micro gig.`.split('\n'));

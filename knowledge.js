@@ -1,6 +1,10 @@
 import {world} from './worlds.js';
 import {countTasks} from './state.js';
 const entries=[
+['pocket pairs|match cards','Turn over two cards at a time. Remember where each symbol sits to find six matching pairs.'],
+['orbit order|tap numbers','Find 1, then 2, and continue up to 12. A wrong tap leaves your progress intact.'],
+['hidden twin|different symbol','Find one different symbol in each of five grids. Check the outlines and direction.'],
+['lantern lake|light lanterns','Each tap flips the chosen light and its direct neighbours. Light all nine. Hint shows a useful next move.'],
 ['how many tasks|number of tasks|daily task count|three tasks','There are three daily activities: a reset, a brain puzzle and your small habit.'],
 ['change habit|custom habit|edit habit|different habit','Open Today and use the habit controls to choose or edit your small habit.'],
 ['best streak|longest streak|record streak|highest streak',s=>`Your best streak is ${s.best||0} days.`],

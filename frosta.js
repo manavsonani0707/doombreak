@@ -1,5 +1,5 @@
 import {specificReply} from './knowledge.js';
-import {languages,prompts,localReply} from './languages.js';
+import {languages,prompts,localReply,funny} from './languages.js';
 import {tip,jokes,ideas,help,recommend,learn,forget} from './ai.js';
 import {getState,countTasks,setPreferences} from './state.js';
 import {world} from './worlds.js';
@@ -44,6 +44,9 @@ function match(q){
 }
 let j=0,k=0,last='',which=0;
 export function reply(input,s=getState()){
+ const joke=funny(input);
+ if(joke)return {text:joke};
+ if(/\b(jokes?|funny|laugh)\b/i.test(input)){last='joke';return {text:jokes[j++%jokes.length]}}
  if(/\b(yesterday|history|past days?|previous days?)\b/i.test(input))return {text:'Open My world and scroll to Your streak. Tap a date to see completed tasks. Previous takes you back a month.'};
  const localized=localReply(input,s);
  if(localized&&!localized.report)return localized;
@@ -105,7 +108,7 @@ function button(parent,label,run){
 }
 function report(parent,question){
  const box=document.createElement('div');box.className='f-note';
- box.innerHTML=`<strong role="status">Noted in this chat until reload. Nothing sent.</strong><details><summary>Report to Manav</summary><label>Only this message will be shared. Remove personal details.<textarea maxlength="500" rows="3"></textarea></label><div class="send-actions"></div><small>Or email masoproduction07@gmail.com</small></details>`;
+ box.innerHTML=`<strong role="status">Noted in this chat until reload. Nothing sent.</strong><details><summary>Report to Manav</summary><label>Review your question and remove personal details. Sending by email also shares your email address.<textarea maxlength="500" rows="3"></textarea></label><div class="send-actions"></div><small>Or email masoproduction07@gmail.com</small></details>`;
  parent.append(box);
  const status=box.querySelector('strong'),body=box.querySelector('textarea'),actions=box.querySelector('.send-actions');
  body.value=question;
@@ -125,7 +128,7 @@ function report(parent,question){
    try{
     const response=await fetch('./api/report',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:body.value.trim()}),signal:controller.signal});
     if(!response.ok||(await response.json()).sent!==true)throw Error();
-    status.textContent='Report accepted by the mail service. Thank you!';box.querySelector('details').remove();
+    status.textContent='Thanks! Your question was accepted for delivery. We’ll work on it over the next few days.';box.querySelector('details').remove();
    }catch{
     status.textContent='Delivery unconfirmed. You can use the email draft instead.';
     send.disabled=body.disabled=draft.disabled=false;
@@ -158,9 +161,9 @@ export function setupFrosta({show,navigate,suggest}){
   if(related&&/multiplayer|subscription|refund|payment|sync failed|not working|crashes|cannot log|won.t open|export data|delete account/i.test(text))unknown=true;
   if(unknown&&!related){
     answer=({gu:'આ પ્રશ્ન મારા અભ્યાસક્રમની બહાર છે. DoomBreak વિશે પૂછો.',hi:'यह सवाल मेरे सिलेबस से बाहर है। DoomBreak के बारे में पूछें।',zh:'这超出了我的范围。请问 DoomBreak 相关的问题。'})[lang]||'Out of syllabus! I can help with DoomBreak games, streaks and rewards.';
-    unknown=false;
+    answer+=" You can share this question with Manav below.";
   }else if(unknown){
-   answer='I don’t have a reliable answer yet. Review your question below and send it to Manav.';
+   answer='I don’t have a reliable answer yet. Send your question to Manav below. We aim to review it over the next few days.';
   }
   if(answer===previous&&!unknown&&related){
    const state=getState();
