@@ -62,7 +62,7 @@ export function renderMindGarden(root,{guide}){
   root.innerHTML=`${worldPanel(s)}
    <section class="card">
     <h1 class="section-title">Your collection</h1>
-    <p class="small muted">Wins carry across all five worlds. Each has its own landmarks. Daily charms refresh at midnight.</p>
+    <p class="small muted">Wins carry across all twelve worlds. Each has its own landmarks. Daily charms refresh at midnight.</p>
     <div class="gallery">${w.items.map((item,i)=>`<div class="${i<w.stage?'earned':''}"><b>${i<w.stage?'✦ ':''}${item}</b><small>${i<w.stage?'Unlocked':levels[i]+' wins'}</small></div>`).join('')}</div>
     <p class="small">Today · ${w.tasks.map((item,i)=>([s.daily.scrollBreaker,s.daily.brainSpark,s.daily.microHabit][i]?'✓ ':'')+item).join(' / ')}</p>
     <div class="surprise">${countTasks(s.daily)===3?'Daily discovery: '+['Moonlit lily','Sunstone','Amber feather','Cloud pearl','Star orchid','Silver seed','Jade feather'][new Date().getDay()]:'Complete today’s three targets for a daily discovery.'}

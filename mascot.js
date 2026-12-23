@@ -5,8 +5,33 @@ export const SQUAD_HEROES = [
   { id: 'doom', name: 'Victor Doom-Break', role: 'Emerald Strategist' },
   { id: 'thor', name: 'OG Thunder Bro', role: 'Storm-Hammer Hero' },
   { id: 'cap', name: 'Nomad Shield', role: 'Focus Tactician' },
+  { id: 'kite', name: 'Kite Weaver', role: 'Companion' },
+  { id: 'forge', name: 'Forge Unit', role: 'Companion' },
+  { id: 'veil', name: 'Veil Wisp', role: 'Companion' },
+  { id: 'dusk', name: 'Dusk Fox', role: 'Companion' },
+  { id: 'crag', name: 'Crag Keeper', role: 'Companion' },
+  { id: 'pixel', name: 'Pixel Mouse', role: 'Companion' },
+  { id: 'rime', name: 'Rime Owl', role: 'Companion' },
   { id: 'nori', name: 'Nori Prime', role: 'Cyber Sprout' }
 ];
+
+// Companion portraits are drawn on a 64-unit canvas.
+const portraits = {
+  kite: '<path fill="#eb607c" d="M31 38Q3 45 7 9Q29 14 31 38M33 38Q61 45 57 9Q35 14 33 38"/><path fill="#ffd3ac" d="M11 18L26 31L14 28M53 18L38 31L50 28"/><path fill="#bb3862" d="M31 36Q-4 36 14 55ZM33 36Q68 36 50 55Z"/><path d="M32 29Q18 8 27 6M32 29Q46 8 37 6" fill="none" stroke="#532c58" stroke-width="3"/>',
+  forge: '<path fill="#dc7339" d="M7 48V23L22 13V6H42V13L57 23V48L45 57H19Z"/><path fill="#ffd976" d="M12 27L32 14L52 27ZM20 54H44V58H20Z"/><rect x="28" y="18" width="8" height="7" fill="white"/><path fill="#783f48" d="M3 28H10V46H3ZM54 28H61V46H54Z"/>',
+  veil: '<path fill="#bc90ff" d="M5 24L18 21L12 8Q32 14 32 33Q32 14 52 8L46 21L59 24Q43 43 58 53Q38 62 32 53Q26 62 6 53Q21 43 5 24Z"/><path fill="#f9d7ff" d="M32 6L39 17L32 25L25 17Z"/>',
+  dusk: '<path fill="#518bba" d="M8 35L3 9L22 18Q32 13 42 18L61 9L56 35L61 46L32 60L3 46Z"/><path fill="#acf0ec" d="M10 18L20 24L12 27ZM54 18L44 24L52 27ZM8 43L32 49L56 43L32 57Z"/>',
+  crag: '<path fill="#77884c" d="M2 40L7 24L18 20L23 9L40 6L46 20L57 24L62 40L53 55L16 58Z"/><path fill="#ccdc79" d="M7 24L18 20L13 38ZM23 9L40 6L46 20L29 24ZM46 20L57 24L50 38Z"/><path fill="#465848" d="M14 48L26 55L17 57ZM48 47L54 51L42 55Z"/>',
+  pixel: '<circle cx="15" cy="26" r="13" fill="#ffcd71"/><circle cx="49" cy="26" r="13" fill="#ffcd71"/><path fill="#ff8b94" d="M14 27Q32 10 50 27L54 45Q32 65 10 45Z"/><path d="M32 23V10" stroke="#8b4572" stroke-width="3"/><circle cx="32" cy="8" r="5" fill="#ffb655"/>',
+  rime: '<path fill="#91dce6" d="M7 8L23 19Q32 16 41 19L57 8L54 31Q64 60 32 60Q0 60 10 31Z"/><path fill="#f7ffff" d="M5 5L32 23L59 5L51 30Q59 48 32 57Q5 48 13 30Z"/><path fill="#ffb844" d="M26 46H38L32 54Z"/>'
+};
+function companion(id,size){
+  const eye=id==='rime'?'#ffcc50':'#c1fff3';
+  return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">${portraits[id]}
+  <rect x="14" y="26" width="36" height="22" rx="11" fill="#122736"/>
+  ${[24,40].map(x=>`<circle cx="${x}" cy="36" r="${id==='rime'?6:4}" fill="${eye}"/><circle cx="${x}" cy="36" r="2.3" fill="#102332"/><circle cx="${x-1}" cy="34" r="1.2" fill="white"/>`).join('')}
+  <path d="M29 42Q32 45 35 42" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+}
 
 const LINES={
  win:['Nice work. You solved it!', 'That’s one more win for your world.', 'You found the pattern!'],
@@ -33,6 +58,7 @@ export function getActiveHero() {
 export function renderHeroSvg(heroId = null, mood = 'happy', size = 60) {
   const id = heroId || getState().heroId || 'doom';
 
+  if(Object.hasOwn(portraits,id))return companion(id,size);
   if(id==='neutral')return `<svg width="${size}" height="${size}" viewBox="0 0 64 64"><path d="M32 56V33Q5 36 6 9Q34 8 32 33Q32 7 58 6Q60 34 32 33" fill="#65c895" stroke="#33866c" stroke-width="3"/><ellipse cx="32" cy="56" rx="20" ry="4" fill="#33866c" opacity=".3"/><rect x="14" y="30" width="36" height="26" rx="12" fill="#ffbd77"/><path d="M24 40v3m16-3v3m-12 3q4 5 8 0" stroke="#493124" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>`;
   if (id === 'thor') {
     const eyeGlow = mood === 'cheering' ? '#7DD3FC' : '#38BDF8';

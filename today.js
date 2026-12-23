@@ -90,7 +90,7 @@ export function renderToday(root,{navigate,guide}){
         <span class="small muted">${['Pick a target to begin.','One down. Two to go.','One more for a streak day.','You did it! See your rewards in My world.'][n]}</span></div>
       </div>
       <div class="tabs" role="group" aria-label="Choose a companion">
-        ${SQUAD_HEROES.map((h,i)=>`<button data-world="${h.id}" aria-pressed="${h.id===getActiveHero().id}">${['Pip','Doom','Thunder','Shield','Nori'][i]}</button>`).join('')}
+        ${SQUAD_HEROES.map(h=>`<button data-world="${h.id}" aria-pressed="${h.id===getActiveHero().id}">${({neutral:'Pip',doom:'Doom',thor:'Thunder',cap:'Shield'})[h.id]||h.name.split(' ')[0]}</button>`).join('')}
       </div>
     </section>
     <section class="card tasks">

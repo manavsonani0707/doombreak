@@ -3,6 +3,14 @@ import {playTap} from './sound.js';
 
 // Palettes: zenith, horizon, ridge, forest, foreground, water, highlight.
 const worlds={
+ kite:['Kite','Ribbon Canyon','f27989 ffd1a3 c45d72 89345e 492048 f69786 fff4ba','Silk bridge|Rose sparks|East lookout|Wind flag|Quartz bank|West lookout|Night ribbons|Silk halo|Canyon star','Silk spool|Ribbon|Pinwheel'],
+ forge:['Forge','Copper Works','5e3548 ff914f a64830 713333 371e31 e87542 ffdb75','Kiln|Embers|East chimney|Furnace|Copper ore|West chimney|Sparks|Brass wheel|Flame crest','Rivet|Gear|Ingot'],
+ veil:['Veil','Amethyst Moon','251331 c984dd 804494 462656 251735 995abf f4c2ff','Moon shrine|Dew drops|First planet|Moon lamp|Geodes|Second planet|Meteor rain|Lunar halo|Twin suns','Glimmer|Mirror|Moon dust'],
+ dusk:['Dusk','Tidal Watch','1d4978 70c2d2 417ca8 234472 13253f 318eb5 99ffe0','Seawall|Pier lights|East lighthouse|Tide flag|Sea glass|West lighthouse|Sky lanterns|Wave ring|Mariner star','Shell|Sail|Tide stone'],
+ crag:['Crag','Moss Highlands','547461 ecd68e 90a75c 51683d 273d35 97bc72 e6ff99','Stone arch|Saplings|Hill oak|Spring|Wildflowers|Old oak|Fireflies|Rock pavilion|Mountain moth','Pebble|Fern|Jade flower'],
+ pixel:['Pixel','Pocket Cosmos','762958 ffa7b3 d66b85 883b65 451d4d ff8596 ffea88','Orbital pod|Tiny sparks|Rose planet|Core|Star shards|Peach planet|Micro meteors|Orbit path|Double star','Bit|Byte|Micro sun'],
+ rime:['Rime','Frostlight Peaks','294075 c2edff 80a9da 47659d 20375a 61b4df fff3be','Ice shelf|Snowflakes|East peak|Storm light|Ice crystals|West peak|Polar stars|Glacier ring|Sky flash','Snow crystal|Feather|Sun flare'],
+
  neutral:['Garden','Quiet Garden','83c7d1 ffe6ad 88b6a1 518f7b 215d50 74c8bd ffe48b','Wild meadow|Daisies|Pear tree|Stone fountain|Pink lilies|Orchard|Fireflies|Garden pavilion|Golden butterfly','Kingfisher|Sunbeam|Fresh blooms'],
  doom:['Doom','Emerald Citadel','101c38 44ab98 296578 163a52 0c2338 218c83 64ffd0','Obsidian gate|Signal lights|East tower|Power core|Crystal bank|West tower|Green aurora|Portal ring|Crown spire','Portal key|Energy shard|Emerald crest'],
  thor:['Thunder','Storm Kingdom','313475 e8bcfd 7579b8 454887 202b54 6e85ca ffe47e','Sky island|Storm sparks|Cloud peak|Lightning rod|Sky crystals|Twin summit|Star shower|Thunder halo|Golden bolt','Thundercloud|Storm charge|Sun flash'],
@@ -23,7 +31,8 @@ export function reward(s,key){
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
 function landscape(s,w){
  const {id,stage,name,colors:[sky,haze,far,mid,near,lake,light]}=w;
- const garden=id==='neutral',space=id==='nori',storm=id==='thor',port=id==='cap';
+ const type=({kite:'cap',forge:'doom',veil:'nori',dusk:'cap',crag:'neutral',pixel:'nori',rime:'thor'})[id]||id;
+ const garden=type==='neutral',space=type==='nori',storm=type==='thor',port=type==='cap';
  const circle=(x,y,r,c,op=1)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity="${op}"/>`;
  const path=(d,c)=>`<path d="${d}" fill="${c}"/>`;
  const at=(x,y,inner,scale=1)=>`<g transform="translate(${x} ${y}) scale(${scale})">${inner}</g>`;
@@ -42,7 +51,16 @@ function landscape(s,w){
  const butterfly=path('M0 0Q-27-32-25-10Q-24 1-10 0Q-22 16-7 13L0 1L7 13Q22 16 10 0Q24 1 25-10Q27-32 0 0','#fcaa36')+circle(0,0,3,near);
  const orb=(x,y)=>circle(x,y,22,light,.16)+circle(x,y,11,light)+circle(x-3,y-3,5,'white');
 
- const base=garden?tree(352,189,.92):space?at(400,195,island)+at(400,186,circle(0,0,36,mid)+circle(-6,-9,20,lake)):storm?at(400,153,island)+at(398,145,peak,.9):at(400,194,arch);
+ const landmarks={
+   kite:'<path d="M-115-54Q0 42 115-54M-115-74Q0 22 115-74M-84-51V-30M-48-34V-14M0-26V-6M48-34V-14M84-51V-30" fill="none" stroke="'+near+'" stroke-width="5"/>'+path('M-115 4V-90H-104V4ZM104 4V-90H115V4',near),
+   forge:path('M-58 0L-39-60L-13-65L-10-89H10L13-65L39-60L58 0',near)+path('M-23 0Q0-78 23 0',light)+repeat(7,i=>circle(i*19%36-18,-96-i*6,3,light)),
+   veil:circle(0,-76,48,light)+circle(16,-88,41,mid)+at(0,0,pavilion,.8),
+   dusk:at(0,0,arch)+at(-84,-7,tower,.65)+at(84,-7,tower,.65),
+   crag:path('M-85 0L-68-77L-37-95H37L68-77L85 0H44Q0-143-44 0Z',near)+path('M-68-77L-37-95H37L68-77L34-69L-23-74Z',light),
+   pixel:planet(0,-53,1.6)+star(-65,-83,1.4)+star(58,-24,.9),
+   rime:at(0,0,peak,1.65)+at(-71,0,peak,.85)+at(78,0,peak,.7)
+ };
+ const base=landmarks[id]?at(400,190,landmarks[id]):garden?tree(352,189,.92):space?at(400,195,island)+at(400,186,circle(0,0,36,mid)+circle(-6,-9,20,lake)):storm?at(400,153,island)+at(398,145,peak,.9):at(400,194,arch);
  const side=(x,k)=>garden?tree(x,202,k):space?planet(x,87,k):storm?at(x,160,island,k*.68)+at(x,155,peak,k*.65):tower(x,195,k);
  const pieces=[base,
  repeat(9,i=>garden?petals(75+i*14,248+(i*17%26),.9):star(68+i*17,234+i*17%31,.5+i%3*.2)),
@@ -61,7 +79,7 @@ function landscape(s,w){
   thor:[circle(0,-3,7,'white')+circle(-7,1,5,'white')+circle(7,1,5,'white'),at(0,0,bolt,.44),circle(0,0,9,light)],
   cap:[at(-5,11,flag,.42),path('M-9 10L-4-4L9-10L4 4Z',light),path('M-9-12H9L0 3Z','#fc8878')+circle(0,5,7,light)],
   nori:[path('M-9 0L11-12L0 8Z',light)+circle(-6,5,6,'white'),star(-5,1,1)+star(7,-3,.65),circle(0,0,11,light)+circle(5,-4,9,near)]
- }[id];
+ }[type];
  const today=[s.daily.scrollBreaker,s.daily.brainSpark,s.daily.microHabit];
  return `<svg viewBox="0 0 800 290" class="scene" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${name}, ${stage} of 9 milestones, ${countTasks(s.daily)} of 3 daily charms">
  <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset="1" stop-color="${haze}"/></linearGradient><linearGradient id="pool" x2="0" y2="1"><stop stop-color="${haze}"/><stop offset="1" stop-color="${lake}"/></linearGradient></defs>

@@ -14,7 +14,7 @@ const themes={auto:'System',light:'Light',dark:'Dark',ocean:'Ocean',cosmic:'Cosm
 function appearance(){
  const s=getState();
  let mode=s.theme;
- if(mode==='world')mode={neutral:'nature',thor:'cosmic',doom:'dark',nori:'cosmic',cap:'ocean'}[world(s).id];
+ if(mode==='world')mode={neutral:'nature',thor:'cosmic',doom:'dark',nori:'cosmic',cap:'ocean'}[world(s).id] || world(s).id;
  if(mode==='auto')mode=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';
  document.documentElement.dataset.mode=mode;
  document.querySelector('meta[name=theme-color]').content=getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
@@ -28,8 +28,52 @@ function show(title,html){
  $('dismiss').onclick=()=>sheet.close();
  sheet.showModal();
 }
+function setupAlerts(){
+ const toggle=$('alerts'), status=$('alert-status'), test=$('test-alert');
+ if(!('Notification' in window) || !('serviceWorker' in navigator) ||
+    !('showNotification' in ServiceWorkerRegistration.prototype)){
+   toggle.hidden=test.hidden=true;
+   status.textContent='Device alerts aren’t available here. You’ll still see updates in the app.';
+   return;
+ }
+ function draw(){
+   const on=Notification.permission==='granted' && !!getState().updateAlerts;
+   toggle.textContent=on?'Turn alerts off':'Enable alerts';
+   toggle.setAttribute('aria-pressed',on);
+   test.hidden=!on;
+   status.textContent=Notification.permission==='denied'?'Allow notifications in your device or browser settings to use alerts.':
+     'When DoomBreak checks online, get one alert per new version. Tap it to review the update.';
+ }
+ draw();
+ toggle.onclick=async()=>{
+   try {
+     const enable=toggle.getAttribute('aria-pressed')!=='true';
+     if(enable && Notification.permission!=='granted' && await Notification.requestPermission()!=='granted'){draw();return}
+     setPreferences({updateAlerts:enable});
+     draw();
+   }catch{status.textContent='Could not change alerts. Check browser permissions.'}
+ };
+ test.onclick=async()=>{
+   try{
+     const reg=await navigator.serviceWorker.getRegistration();
+     await notify(reg,true);
+     status.textContent='Test requested. Check your notification centre and device settings.';
+   }catch{status.textContent='Test failed. Reopen online and check notification permissions.'}
+ };
+}
+async function notify(reg,test=false){
+ if(!reg?.active || !getState().updateAlerts || Notification.permission!=='granted')throw Error('Unavailable');
+ await reg.showNotification(test?'DoomBreak · Test alert':'DoomBreak update ready',{
+   body:test?'Update alerts are on. No installation needed.':'Open DoomBreak to choose Update now or Later.',
+   icon:new URL('icon-192.png',location.href).href, tag:test?'doombreak-test':'doombreak-update'
+ });
+}
 $('looks').onclick=()=>{
- show('Choose a theme',`<div class="looks">${Object.entries(themes).map(([id,label])=>`<button class="choice-btn" data-look="${id}"><i></i>${label}</button>`).join('')}</div><p class="small muted">System follows your device. Match world changes the colors when you switch worlds.</p>`);
+ show('Choose a theme',`<div class="looks">${Object.entries(themes).map(([id,label])=>`<button class="choice-btn" data-look="${id}"><i></i>${label}</button>`).join('')}</div><p class="small muted">System follows your device. Match world changes the colors when you switch worlds.</p>
+ <h3>Update alerts</h3><p id="alert-status" aria-live="polite" class="small"></p>
+ <button id="alerts" class="pill-btn primary">Enable alerts</button>
+ <button id="test-alert" class="pill-btn" hidden>Test alert</button>`);
+ setupAlerts();
  const update=()=>sheet.querySelectorAll('[data-look]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.look===getState().theme));
  update();
  sheet.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>{setPreferences({theme:b.dataset.look});update()});
@@ -245,7 +289,16 @@ if ('serviceWorker' in navigator) {
     const worker=registration?.waiting || sw.controller;
     if (!worker || deferred) return;
     const result=await query(worker,'check');
-    if(!deferred && result==='available')prompt.hidden=false;
+    if(!deferred && result==='available'){
+      prompt.hidden=false;
+      if(getState().updateAlerts && 'Notification' in window && Notification.permission==='granted'){
+        const version=await query(worker,'version');
+        if(/^doombreak-shell-\d+$/.test(version) && getState().alertedVersion!==version){
+          setPreferences({alertedVersion:version});
+          try {await notify(registration)}catch{setPreferences({alertedVersion:null})}
+        }
+      }
+    }
     if(result==='current')prompt.hidden=true;
   }
   $('postpone').onclick=()=>{deferred=true;prompt.hidden=true};
@@ -267,6 +320,13 @@ if ('serviceWorker' in navigator) {
     reg.addEventListener('updatefound',watch);
     watch();
     sw.addEventListener('controllerchange',check);
+    sw.addEventListener('message',e=>{
+      if(e.data==='review-update'){
+        deferred=false;
+        check().then(()=>prompt.scrollIntoView({block:'center'}));
+      }
+    });
+    setInterval(()=>{if(!document.hidden && navigator.onLine)reg.update().catch(()=>{})},30*60*1000);
     check();
     window.addEventListener('online',()=>reg.update().catch(()=>{}));
     document.addEventListener('visibilitychange',()=>{

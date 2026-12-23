@@ -1,7 +1,7 @@
 // Cache only the game under this Pages path. Other sites share the origin.
 const base = self.registration.scope;
 const prefix = 'doombreak-shell-';
-const cacheName = prefix + '3'; // Increment for every release.
+const cacheName = prefix + '4'; // Increment for every release.
 const files = [
   'index.html','theme.css','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png',
   'app.js','ai.js','brainGym.js','echoGrid.js','logicFlip.js','mascot.js','mindGarden.js',
@@ -45,6 +45,7 @@ self.addEventListener('message', event=>{
       await selectVersion(cacheName);
       return port.postMessage('applied');
     }
+    if(event.data==='version')return port.postMessage(cacheName);
     if(event.data==='check') port.postMessage((await approved())===cacheName?'current':'available');
   })().catch(()=>port.postMessage('failed')));
 });
@@ -57,5 +58,16 @@ self.addEventListener('fetch',event=>{
   event.respondWith((async()=>{
     const cache=await caches.open(await approved());
     return (await cache.match(key)) || fetch(request);
+  })());
+});
+
+self.addEventListener('notificationclick',event=>{
+  event.notification.close();
+  event.waitUntil((async()=>{
+    const tabs=await self.clients.matchAll({type:'window',includeUncontrolled:true});
+    const tab=tabs.find(item=>item.url.startsWith(base));
+    if(!tab)return self.clients.openWindow(base);
+    await tab.focus();
+    if(event.notification.tag==='doombreak-update')tab.postMessage('review-update');
   })());
 });

@@ -2,7 +2,7 @@
   "id": "./index.html",
   "name": "DoomBreak",
   "short_name": "DoomBreak",
-  "description": "Take a break from scrolling with puzzles, small habits and five growing worlds.",
+  "description": "Take a break from scrolling with puzzles, small habits and twelve growing worlds.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
