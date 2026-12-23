@@ -188,6 +188,7 @@ export function mountPatternPulse(container, { onComplete, markBrainSpark = true
 
     container.querySelector('#pp-hint-btn').addEventListener('click', () => {
       playTap();
+      if(solved)return;
       showHint = true;
       render();
     });

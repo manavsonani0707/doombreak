@@ -1,6 +1,6 @@
 import { getState, markLogicSeen, recordGameWin } from './state.js';
 import { playGentleNudge, playTap, playWin } from './sound.js';
-import { callNoriAI, isAiConfigured } from './ai.js';
+
 import { pickLine } from './mascot.js';
 
 const LOGIC_DECK = [
@@ -119,7 +119,7 @@ export function mountLogicFlip(container, { onComplete, markBrainSpark = true } 
   let solved = false;
   let attempts = 0;
   let showHint = false;
-  let loadingAi = false;
+
 
   function render() {
     container.innerHTML = `
@@ -129,9 +129,7 @@ export function mountLogicFlip(container, { onComplete, markBrainSpark = true } 
           <div class="small muted">Take your time—spot the hidden twist</div>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="pill-btn" id="lf-ai-btn" ${loadingAi ? 'disabled' : ''}>${
-      loadingAi ? 'Brewing...' : 'AI Riddle'
-    }</button>
+          <button type="button" class="pill-btn" id="lf-new">Change riddle</button>
           <button type="button" class="pill-btn soft-butter" id="lf-hint-btn">Gentle Hint</button>
         </div>
       </div>
@@ -148,33 +146,14 @@ export function mountLogicFlip(container, { onComplete, markBrainSpark = true } 
       <div id="lf-feedback"></div>
     `;
 
-    container.querySelector('#lf-ai-btn').addEventListener('click', async () => {
-      playTap();
-      if (!isAiConfigured()) {
-        container.querySelector('#lf-feedback').innerHTML =
-          '<div class="feedback-note">Tap <strong>AI Setup</strong> in the top bar to connect your Google AI Studio key for infinite fresh riddles!</div>';
-        return;
-      }
-      loadingAi = true;
-      render();
-      try {
-        const aiCard = await callNoriAI('riddle', { recentPrompts: [card.prompt] });
-        card = { ...aiCard, id: `ai-${Date.now()}` };
-        solved = false;
-        attempts = 0;
-        showHint = false;
-      } catch (err) {
-        loadingAi = false;
-        render();
-        container.querySelector('#lf-feedback').innerHTML = `<div class="feedback-note">${err.message}</div>`;
-        return;
-      }
-      loadingAi = false;
-      render();
-    });
-
+    container.querySelector('#lf-new').onclick=()=>{
+      if(solved)return;
+      card=LOGIC_DECK[(LOGIC_DECK.indexOf(card)+1)%LOGIC_DECK.length];
+      attempts=0; showHint=false; render();
+    };
     container.querySelector('#lf-hint-btn').addEventListener('click', () => {
       playTap();
+      if(solved)return;
       showHint = true;
       render();
     });

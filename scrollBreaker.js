@@ -52,7 +52,7 @@ export function openScrollBreaker({ onFinished } = {}) {
         <div style="display:flex; align-items:center; gap:14px; margin:10px 0 14px;">
           <div style="flex-shrink:0;">${renderNoriSvg('cheeky', 64)}</div>
           <div>
-            <h2 style="margin:0 0 4px; font-family:var(--font-display); font-size:1.2rem;">Quick 2-Minute Mind Refresh</h2>
+            <h2 style="margin:0 0 4px; font-family:var(--font-display); font-size:1.2rem;">Take a short break</h2>
             <p class="small muted" style="margin:0; line-height:1.45;">${pickLine('intercept')}</p>
           </div>
         </div>
@@ -166,13 +166,13 @@ export function openScrollBreaker({ onFinished } = {}) {
       <div class="modal-card" style="text-align:center;">
         <div style="margin:6px auto 10px;">${renderNoriSvg('cheering', 76)}</div>
         <span class="game-chip chip-sage">Craving Replaced!</span>
-        <h2 style="margin:6px 0; font-family:var(--font-display);">+15 Minutes Reclaimed</h2>
+        <h2 style="margin:6px 0; font-family:var(--font-display);">Reset complete</h2>
         <p class="small muted" style="line-height:1.5; max-width:380px; margin:8px auto 18px;">
-          You swapped an endless feed for a real mental reset—and watered your Mind Garden. Ready to put the phone down calmly?
+          You finished your reset. We estimate 15 minutes of scrolling avoided. Take a moment away from the screen.
         </p>
         <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
           <button type="button" class="pill-btn primary" id="sb-done">Back to Real Life</button>
-          <button type="button" class="pill-btn" id="sb-bonus">Play 1 Bonus Puzzle</button>
+          <button type="button" class="pill-btn" id="sb-bonus">Another reset</button>
         </div>
       </div>
     `;

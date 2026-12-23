@@ -1,58 +1,20 @@
 import { getState } from './state.js';
 
 export const SQUAD_HEROES = [
+  { id: 'neutral', name: 'Garden', role: 'Quiet Garden' },
   { id: 'doom', name: 'Victor Doom-Break', role: 'Emerald Strategist' },
   { id: 'thor', name: 'OG Thunder Bro', role: 'Storm-Hammer Hero' },
   { id: 'cap', name: 'Nomad Shield', role: 'Focus Tactician' },
   { id: 'nori', name: 'Nori Prime', role: 'Cyber Sprout' }
 ];
 
-const LINES = {
-  morning: [
-    'Morning, legend. Beat the Doomscroll timeline before Reels steals your morning aura.',
-    'Fresh brain, zero brainrot. One 90s IQ spark now = main character energy all day.',
-    'Victor sees your thumb hovering over social media. Lock in for 1 tiny win first.'
-  ],
-  afternoon: [
-    'Midday slump hitting hard? Take a 90s stress-relief reset instead of a 5-hour scroll arc.',
-    'Plot twist: 40 short videos won’t recharge your brain. One quick puzzle + water actually will.',
-    'Multiverse check: in the good timeline, you close the feed and level up your IQ right now.'
-  ],
-  evening: [
-    'Night mode engaged. Swap blue-light doomscrolling for one chill puzzle before sleep.',
-    'Late-night reels are the final boss of bad sleep. Let the Doomsday Squad carry you out.',
-    'Whatever you finished today counts. One tiny target and log off guilt-free.'
-  ],
-  intercept: [
-    'Bro really tried to open Reels for "just 5 minutes." Give the Squad 90 seconds first!',
-    'Autopilot detected! Trade mindless scrolling for a 2-minute stress-relief win.',
-    'Infinite feeds never let you win—our IQ arena gives you an actual W and sets you free.'
-  ],
-  win: [
-    'Lowkey cooked that! Your neurons are actually flexing right now.',
-    'Clean W. Lord Doomscroll just took another L.',
-    'Main character focus unlocked. Feel how crisp your brain feels?',
-    'Instant aura +100. Zero stress, pure clarity.'
-  ],
-  miss: [
-    'Canon event! Even OG Thunder misses a swing. Tap Gentle Hint for a clue.',
-    'Close! Brain’s warming up—take one calm second and try another angle.',
-    'Zero timers, zero L’s. You got the next try.'
-  ],
-  allDone: [
-    'All 3 daily targets cleared! Touch grass guilt-free—your thumb is officially off duty.',
-    'Timeline saved. Go live real life, legend!'
-  ],
-  jokes: [
-    'Your brain burns 20% of your energy—don’t donate it all to watching strangers unbox packages.',
-    'Social media algorithm: "Watch 300 more clips." OG Thunder Bro: "Bro, drink water and blink."',
-    'A 90-second puzzle wakes up your prefrontal cortex; 7 hours of shorts puts it in sleep mode.',
-    'Gen-Z rule #1: protecting your attention span is the ultimate flex in 2026.'
-  ]
+const LINES={
+ win:['Nice work. You solved it!', 'That’s one more win for your world.', 'You found the pattern!'],
+ miss:['Take another look.', 'No rush. Try a different answer.'],
+ intercept:['Choose what brought you here. Solve a puzzle, then pause for a moment.','Pick a trigger and try one game. Finish with a short break.']
 };
-
 export function pickLine(category) {
-  const pool = LINES[category] || LINES.jokes;
+  const pool = LINES[category] || LINES.win;
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
@@ -71,6 +33,7 @@ export function getActiveHero() {
 export function renderHeroSvg(heroId = null, mood = 'happy', size = 60) {
   const id = heroId || getState().heroId || 'doom';
 
+  if(id==='neutral')return `<svg width="${size}" height="${size}" viewBox="0 0 64 64"><path d="M32 56V33Q5 36 6 9Q34 8 32 33Q32 7 58 6Q60 34 32 33" fill="#65c895" stroke="#33866c" stroke-width="3"/><ellipse cx="32" cy="55" rx="21" ry="5" fill="#b89468"/></svg>`;
   if (id === 'thor') {
     const eyeGlow = mood === 'cheering' ? '#7DD3FC' : '#38BDF8';
     return `

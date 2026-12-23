@@ -5,48 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0B0E14" />
 
-  <title>DoomBreak — Free Stress Relief Game, Brain IQ Booster &amp; Anti-Doomscroll App</title>
-  <meta
-    name="description"
-    content="DoomBreak is a free online stress relief game and brain IQ booster made for Gen-Z. Beat social media addiction, swap 7-hour doomscrolling for 90-second cosmic puzzles, and build zero-stress daily habits with the Doomsday Squad."
-  />
-  <meta
-    name="keywords"
-    content="relief game, relife game, stress reliever, stress reliser, stress relief game online, free stress relief web app, brain iq game, iq booster game, anti doomscroll app, stop social media addiction, focus game, habit builder game, gen z productivity game, doomsday brain game, doombreak"
-  />
-  <meta name="robots" content="index, follow" />
-
-  <!-- Open Graph / Social Share Preview -->
-  <meta property="og:type" content="website" />
-  <meta property="og:title" content="DoomBreak — Stress Relief Game &amp; Brain IQ Booster" />
-  <meta
-    property="og:description"
-    content="Quit 7-hour doomscrolling without stress. Play 90-second Doomsday Squad brain games, crush daily micro-habits, and level up your IQ."
-  />
-  <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="DoomBreak — Stress Relief &amp; IQ Game" />
-  <meta
-    name="twitter:description"
-    content="Free online stress relief game &amp; anti-doomscroll companion with OG Thunder, Victor Doom-Break, and quick IQ mini-games."
-  />
-
-  <script type="application/ld+json">
-    {
-      "@context": "https://schema.org",
-      "@type": "WebApplication",
-      "name": "DoomBreak",
-      "alternateName": ["MindSip DoomBreak", "Stress Relief Game", "Brain IQ Booster"],
-      "applicationCategory": "GameApplication",
-      "operatingSystem": "Web",
-      "offers": {
-        "@type": "Offer",
-        "price": "0",
-        "priceCurrency": "USD"
-      },
-      "description": "Free stress relief game, brain IQ trainer, and anti-doomscrolling daily habit app featuring a Gen-Z Doomsday Multiverse theme."
-    }
-  </script>
-
+  <title>DoomBreak | Take a break from scrolling</title>
+  <meta name="description" content="Swap scrolling for a quick puzzle, a quiet pause and a small daily habit. Grow five illustrated worlds in DoomBreak."/>
+  <meta property="og:title" content="DoomBreak | Take a break from scrolling"/>
+  <meta property="og:description" content="Short puzzles, daily habits and five illustrated worlds. No sign-in required."/>
+  <meta property="og:type" content="website"/>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"DoomBreak","applicationCategory":"GameApplication","operatingSystem":"Web","offers":{"@type":"Offer","price":0,"priceCurrency":"USD"}}</script>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -60,33 +24,18 @@
   <div class="ambient-glow" aria-hidden="true"></div>
   <div class="app-shell">
     <header class="topbar">
-      <div class="brand" id="brand-home" role="button" tabindex="0" aria-label="Go to HQ">
+      <div class="brand" id="brand-home" role="button" tabindex="0" aria-label="Today">
         <span class="brand-dot" aria-hidden="true"></span>
         <div>
           <span class="brand-name">DoomBreak</span>
-          <span class="brand-tag">stress relief • iq spark • zero scroll</span>
+          <span class="brand-tag">A pause for your mind</span>
         </div>
       </div>
 
-      <div class="topbar-actions" style="display:flex; gap:8px; align-items:center;">
-        <button
-          id="ai-setup-btn"
-          class="icon-pill"
-          type="button"
-          aria-label="Google AI Studio settings"
-          title="Connect Google AI Studio"
-        >
-          <span id="ai-badge-text">AI Setup</span>
-        </button>
-        <button
-          id="sound-toggle"
-          class="icon-pill"
-          type="button"
-          aria-label="Toggle synth chimes"
-          title="Toggle synth chimes"
-        >
-          <span id="sound-icon">Sound On</span>
-        </button>
+      <div class="tools">
+        <button id="guide" class="icon-pill">Meet Nori</button>
+        <button id="looks" class="icon-pill">Theme</button>
+        <button id="sound-toggle" class="icon-pill">Sound</button>
       </div>
     </header>
 
@@ -95,20 +44,21 @@
     <nav class="bottom-nav" aria-label="Primary navigation">
       <button class="nav-btn active" data-route="today" type="button">
         <span class="nav-icon" aria-hidden="true">&#9889;</span>
-        <span>HQ Today</span>
+        <span>Today</span>
       </button>
       <button class="nav-btn" data-route="gym" type="button">
         <span class="nav-icon" aria-hidden="true">&#10022;</span>
-        <span>IQ Arena</span>
+        <span>Games</span>
       </button>
       <button class="nav-btn" data-route="garden" type="button">
         <span class="nav-icon" aria-hidden="true">&#127756;</span>
-        <span>Citadel &amp; Stats</span>
+        <span>My world</span>
       </button>
     </nav>
   </div>
 
-  <!-- Full-screen Doomsday Scroll-Breaker & Setup Modal -->
+  <dialog id="sheet"></dialog>
+  <aside id="review" hidden aria-label="Rate DoomBreak"></aside>
   <div id="modal-root" class="modal-root hidden" role="dialog" aria-modal="true"></div>
   <div id="toast-root" class="toast-root" aria-live="polite"></div>
 

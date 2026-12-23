@@ -1,0 +1,96 @@
+import {getState,setHero,GARDEN_ITEMS,countTasks} from './state.js';
+import {playTap} from './sound.js';
+
+// Palettes: zenith, horizon, ridge, forest, foreground, water, highlight.
+const worlds={
+ neutral:['Garden','Quiet Garden','83c7d1 ffe6ad 88b6a1 518f7b 215d50 74c8bd ffe48b','Wild meadow|Daisies|Pear tree|Stone fountain|Pink lilies|Orchard|Fireflies|Garden pavilion|Golden butterfly','Kingfisher|Sunbeam|Fresh blooms'],
+ doom:['Doom','Emerald Citadel','101c38 44ab98 296578 163a52 0c2338 218c83 64ffd0','Obsidian gate|Signal lights|East tower|Power core|Crystal bank|West tower|Green aurora|Portal ring|Crown spire','Portal key|Energy shard|Emerald crest'],
+ thor:['Thunder','Storm Kingdom','313475 e8bcfd 7579b8 454887 202b54 6e85ca ffe47e','Sky island|Storm sparks|Cloud peak|Lightning rod|Sky crystals|Twin summit|Star shower|Thunder halo|Golden bolt','Thundercloud|Storm charge|Sun flash'],
+ cap:['Shield','Guardian Harbor','526fab ffc18f 988da0 40597a 1c3351 4b92ab ffce6a','Coastal fort|Path lights|Watchtower|Signal flag|Harbor lights|West lookout|Guiding stars|Shield beacon|North star','Harbor flag|Compass|Gold medal'],
+ nori:['Nori','Starlight Sanctuary','201e58 bb84cf 6654a1 3e386e 211d48 7559ad 9af6ff','Moon station|Star buds|Satellite|Orbit lamp|Moon flowers|Ringed planet|Meteor trail|Cosmic gateway|Binary star','Comet|Nova|Tiny moon']
+};
+export const levels=GARDEN_ITEMS.map(x=>x.unlocksAt);
+export function world(s=getState()){
+ const id=Object.hasOwn(worlds,s.heroId)?s.heroId:'neutral';
+ const [label,name,p,n,t]=worlds[id];
+ const items=n.split('|'), tasks=t.split('|');
+ const stage=levels.filter(x=>x<=s.stats.totalWins).length;
+ return {id,label,name,colors:p.split(' ').map(x=>'#'+x),items,tasks,stage};
+}
+export function reward(s,key){
+ return world(s).tasks[['scrollBreaker','brainSpark','microHabit'].indexOf(key)];
+}
+const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+function landscape(s,w){
+ const {id,stage,name,colors:[sky,haze,far,mid,near,lake,light]}=w;
+ const garden=id==='neutral',space=id==='nori',storm=id==='thor',port=id==='cap';
+ const circle=(x,y,r,c,op=1)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" opacity="${op}"/>`;
+ const path=(d,c)=>`<path d="${d}" fill="${c}"/>`;
+ const at=(x,y,inner,scale=1)=>`<g transform="translate(${x} ${y}) scale(${scale})">${inner}</g>`;
+ const star=(x,y,r)=>at(x,y,path('M0-10Q1-1 9 0Q1 1 0 10Q-1 1-9 0Q-1-1 0-10',light),r);
+ const tree=(x,y,size)=>at(x,y,path('M-4 0L-2-55H3L6 0',near)+circle(0,-60,29,mid)+circle(16,-52,21,mid)+circle(-20,-54,22,mid)+circle(-11,-72,21,'#bed87d')+repeat(7,i=>circle(i*19%49-25,-43-i*13%36,3,'#ffbd74')),size);
+ const tower=(x,y,size)=>at(x,y,path('M-20 0L-15-77H15L20 0Z',near)+path('M-21-75L0-112 21-75Z',port?'#e38168':mid)+path('M-6-67H6V-48H-6Z',light)+path('M-18-42H18V-38H-18Z',mid),size);
+ const planet=(x,y,r)=>at(x,y,circle(0,0,27,'#ef9ac3')+circle(-6,-5,21,'#ffbfba')+'<ellipse rx="44" ry="8" transform="rotate(-25)" fill="none" stroke="#ffe4bd" stroke-width="3"/>',r);
+ const bolt=path('M0-30L-19 3H-4L-10 28 18-7H3L12-30Z',light);
+ const petals=(x,y,r)=>at(x,y,repeat(5,i=>circle(Math.sin(i*1.257)*4,Math.cos(i*1.257)*4,3.5,i%2?'#fff2e1':'#ffd1c2'))+circle(0,0,3,'#fcb944'),r);
+ const arch=path('M-72 0V-22H-51V-58H-40V-45H-27V-75H-18V-65H18V-75H27V-45H40V-58H51V-22H72V0Z',near)+path('M-14 0V-26A14 14 0 0 1 14-26V0Z',lake);
+ const peak=path('M-82 0L-27-65L-17-56L4-108L32-48L45-60L83 0Z',mid)+path('M-17-56L4-108L23-68L6-81L-3-68L-8-76Z','#e4eaff');
+ const island=path('M-84 0Q0-20 84 0L49 17L32 15L17 43L4 37L-9 62L-27 23L-43 26Z',near)+path('M-85 0Q0-24 85 0Q0 13-85 0',mid);
+ const pavilion=path('M-32 0V-51H-26V0H26V-51H32V0Z',near)+path('M-51-49Q-20-54 0-78Q20-54 51-49Z','#c16547')+path('M-44-48H44V-43H-44Z',near);
+ const fountain=path('M-25 0H25L14-8L5-11V-28Q26-32 26-43H-26Q-26-32-5-28V-11L-14-8Z','#e2c9a5')+'<path d="M0-43Q-18-84-27-52M0-43Q18-84 27-52M0-45V-78" stroke="#ebffff" stroke-width="3" fill="none"/>';
+ const flag=path('M-2 0V-51H2V0Z',near)+path('M2-51L35-41L2-31Z','#ff7868');
+ const butterfly=path('M0 0Q-27-32-25-10Q-24 1-10 0Q-22 16-7 13L0 1L7 13Q22 16 10 0Q24 1 25-10Q27-32 0 0','#fcaa36')+circle(0,0,3,near);
+ const orb=(x,y)=>circle(x,y,22,light,.16)+circle(x,y,11,light)+circle(x-3,y-3,5,'white');
+
+ const base=garden?tree(352,189,.92):space?at(400,195,island)+at(400,186,circle(0,0,36,mid)+circle(-6,-9,20,lake)):storm?at(400,153,island)+at(398,145,peak,.9):at(400,194,arch);
+ const side=(x,k)=>garden?tree(x,202,k):space?planet(x,87,k):storm?at(x,160,island,k*.68)+at(x,155,peak,k*.65):tower(x,195,k);
+ const pieces=[base,
+ repeat(9,i=>garden?petals(75+i*14,248+(i*17%26),.9):star(68+i*17,234+i*17%31,.5+i%3*.2)),
+ side(526,.92),
+ garden?at(419,197,fountain,.78):port?at(400,123,flag):storm?at(400,69,bolt,.9):orb(400,space?150:106),
+ repeat(6,i=>garden?petals(590+i*25,245+i*7%24,1.2):at(604+i*24,254+i*7%18,path('M0 0L-8-16L0-37L8-16Z',light),.55+i%3*.24)),
+ side(255,1.12),
+ repeat(18,i=>star(67+i*73%670,18+i*37%95,.35+i%3*.15)),
+ garden?at(207,205,pavilion,1.1):`<circle cx="400" cy="137" r="89" fill="none" stroke="${light}" stroke-width="3" stroke-dasharray="4 7"/>`,
+ at(400,35,garden?butterfly:storm?bolt:space?star(-12,0,2)+star(13,6,1):port?star(0,0,2.4):path('M-20 6L-26-15L-9-4 0-24 9-4 26-15 20 6Z',light))
+ ];
+ // The three daily charms are ordered reset, puzzle, habit.
+ const charms={
+  neutral:[path('M-14-5L-3-2L5-10L12-8L7-5Q3 8-3 4L-11 10L-6 1Z','#7fe8ff'),star(0,0,1.5),petals(0,0,1.5)],
+  doom:[circle(-5,-4,6,light)+circle(-5,-4,3,near)+path('M-4 0L0-3L12 8L9 11L6 8L4 10L1 7L3 5Z',light),path('M0-13L9-1L0 13L-9-1Z',light),path('M-10-9H10Q11 6 0 12Q-11 6-10-9',light)],
+  thor:[circle(0,-3,7,'white')+circle(-7,1,5,'white')+circle(7,1,5,'white'),at(0,0,bolt,.44),circle(0,0,9,light)],
+  cap:[at(-5,11,flag,.42),path('M-9 10L-4-4L9-10L4 4Z',light),path('M-9-12H9L0 3Z','#fc8878')+circle(0,5,7,light)],
+  nori:[path('M-9 0L11-12L0 8Z',light)+circle(-6,5,6,'white'),star(-5,1,1)+star(7,-3,.65),circle(0,0,11,light)+circle(5,-4,9,near)]
+ }[id];
+ const today=[s.daily.scrollBreaker,s.daily.brainSpark,s.daily.microHabit];
+ return `<svg viewBox="0 0 800 290" class="scene" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${name}, ${stage} of 9 milestones, ${countTasks(s.daily)} of 3 daily charms">
+ <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset="1" stop-color="${haze}"/></linearGradient><linearGradient id="pool" x2="0" y2="1"><stop stop-color="${haze}"/><stop offset="1" stop-color="${lake}"/></linearGradient></defs>
+ <rect width="800" height="200" fill="url(#sky)"/>
+ ${circle(618,74,66,light,.12)+circle(618,74,49,light,.19)+circle(618,74,35,light)}
+ ${space?planet(120,81,.75):''}
+ ${repeat(34,i=>circle(16+i*47%770,9+i*17%120,i%3*.6+.6,'white',.7))}
+ <g class="drift" opacity=".56">${repeat(4,i=>at(98+i*185,49+(i%3)*26,path('M-70 0Q-42-8-34-8Q-8-41 15-12Q33-14 40-6L79 0Z','#fff'),.55+i%2*.48))}</g>
+ ${path('M0 91L92 148L198 77L303 159L370 105L482 154L570 113L624 142L738 80L800 137V209H0Z',far)}
+ ${path('M0 137Q110 108 205 159T405 175Q546 134 623 164L800 102V224H0Z',mid)}
+ <rect y="188" width="800" height="102" fill="url(#pool)"/>
+ ${repeat(26,i=>at(116+i*83%530,192+i*19%88,'<rect width="36" height="2" rx="1" fill="white" opacity=".42"/>'))}
+ ${path('M0 201Q160 180 265 192Q399 168 513 188L800 178V203Q521 192 432 205Q366 208 282 201Z',mid)}
+ ${pieces.slice(0,stage).filter((_,i)=>i!==1&&i!==4).join('')}
+ ${path('M0 181Q72 225 136 226Q302 235 358 290H0ZM800 167Q764 216 640 222Q573 222 488 290H800Z',near)}
+ ${repeat(18,i=>at(i%2?800-i*11:i*12,203+i*4,path('M-17 0L-7-21H-14L0-58L14-21H7L17 0Z',near),1.7-i*.068))}
+ ${stage>=2?pieces[1]:''}${stage>=5?pieces[4]:''}
+ <g class="float">${today.map((on,i)=>on?at(346+i*54,239,circle(0,0,20,near)+circle(0,0,17,light,.24)+charms[i]):'').join('')}</g>
+ <g class="twinkle">${repeat(14,i=>circle(46+i*109%718,162+i*29%116,1+i%3,light,.85))}</g></svg>`;
+}
+export function worldPanel(s){
+ const w=world(s);
+ return `<section class="world-card"><div class="world-title"><div><div class="kicker">Your world · ${s.stats.totalWins} ${s.stats.totalWins===1?'win':'wins'}</div><h2>${w.name}</h2></div><strong>${w.stage} / 9</strong></div>
+ ${landscape(s,w)}
+ <div class="tabs" role="group" aria-label="Choose your world">${Object.entries(worlds).map(([key,[label]])=>`<button data-world="${key}" aria-pressed="${w.id===key}">${label}</button>`).join('')}</div>
+ <div class="unlockline"><span>${w.stage===9?'All landmarks unlocked':`Next: ${w.items[w.stage]} · ${levels[w.stage]-s.stats.totalWins} ${levels[w.stage]-s.stats.totalWins===1?'win':'wins'} left`}</span><progress max="${levels[w.stage]||40}" value="${Math.min(s.stats.totalWins,40)}"></progress></div></section>`;
+}
+export function wireWorld(root,refresh){
+ root.querySelectorAll('[data-world]').forEach(btn=>btn.onclick=()=>{
+   playTap();setHero(btn.dataset.world);refresh();root.querySelector('[aria-pressed=true][data-world]')?.focus({preventScroll:true});
+ });
+}

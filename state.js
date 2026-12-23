@@ -27,25 +27,39 @@ export function todayKey(date = new Date()) {
   return `${y}-${m}-${d}`;
 }
 
-function dayDiff(prevKey, currKey) {
-  if (!prevKey) return 0;
-  const a = new Date(`${prevKey}T00:00:00`);
-  const b = new Date(`${currKey}T00:00:00`);
-  return Math.round((b - a) / 86400000);
+export function relativeDay(key, offset) {
+  const date = new Date(key+'T12:00:00');
+  date.setDate(date.getDate()+offset);
+  return todayKey(date);
+}
+
+export function countTasks(day) {
+  return [day.scrollBreaker,day.brainSpark,day.microHabit].filter(Boolean).length;
+}
+
+// Only verified three-target dates count. Older activeDays tracked visits.
+export function streaks(history, today) {
+  let best=0, run=0, last=null;
+  for(const key of Object.keys(history).sort()){
+    if (key>today || history[key]!==3) continue;
+    run=last && relativeDay(last,1)===key ? run+1 : 1;
+    best=Math.max(best,run);
+    last=key;
+  }
+  return {kindStreak:last===today || last===relativeDay(today,-1) ? run : 0, best};
 }
 
 function createInitialState() {
   const today = todayKey();
   return {
-    heroId: 'doom',
+    heroId: 'neutral',
     soundEnabled: true,
     difficulty: 'auto', // 'auto' | 'chill' | 'balanced' | 'stretch'
     flowLevel: 1, // 1..3 adaptive skill gauge
     lastActiveDate: today,
-    activeDays: [today],
+    history: {}, theme: 'auto', rating: {}, tutorial: true, newPlayer:true,
     kindStreak: 0,
-    restPasses: 1,
-    streakNotice: '',
+
     habit: HABIT_PRESETS[0],
     daily: {
       date: today,
@@ -85,6 +99,9 @@ function loadRawState() {
     return {
       ...base,
       ...parsed,
+      tutorial:parsed.tutorial??false,
+      newPlayer:parsed.newPlayer??!(parsed.stats?.totalWins || parsed.stats?.gamesPlayed),
+      history:{...(parsed.history||{})},
       habit: { ...base.habit, ...(parsed.habit || {}) },
       daily: { ...base.daily, ...(parsed.daily || {}) },
       stats: {
@@ -99,68 +116,59 @@ function loadRawState() {
   }
 }
 
-let state = rollDayIfNeeded(loadRawState());
+let state = loadRawState();
+let sessionOnly=false;
 const listeners = new Set();
-
 function rollDayIfNeeded(current) {
-  const today = todayKey();
-  if (current.daily.date === today) {
-    return current;
+  const today=todayKey();
+  if(current.daily.date!==today){
+    current.history[current.daily.date]=countTasks(current.daily);
+    current.daily={date:today, scrollBreaker:false,brainSpark:false,microHabit:false};
+    current.lastActiveDate=today;
+    current.rating.pending=false;
+    sync(current);
+    saveState(current);
   }
-
-  const diff = dayDiff(current.daily.date, today);
-  const hadAnyYesterday =
-    current.daily.scrollBreaker || current.daily.brainSpark || current.daily.microHabit;
-
-  let kindStreak = current.kindStreak || 0;
-  let restPasses = current.restPasses ?? 1;
-  let streakNotice = '';
-
-  if (diff === 1) {
-    if (!hadAnyYesterday) {
-      if (kindStreak > 0 && restPasses > 0) {
-        restPasses -= 1;
-        streakNotice = 'Nori used a Rest Day Pass to keep your rhythm safe. Zero guilt!';
-      } else {
-        kindStreak = 0;
-      }
-    }
-  } else if (diff === 2 && kindStreak > 0 && restPasses > 0 && hadAnyYesterday) {
-    restPasses -= 1;
-    streakNotice = 'Nori protected your streak with a Rest Day Pass while you were away.';
-  } else if (diff > 1) {
-    if (kindStreak > 0) {
-      streakNotice = 'Welcome back from the wild internet! Your Mind Garden kept every single leaf.';
-    }
-    kindStreak = 0;
+  return current;
+}
+function sync(s){
+  s.history[s.daily.date]=countTasks(s.daily);
+  Object.assign(s,streaks(s.history,s.daily.date));
+}
+sync(state);
+rollDayIfNeeded(state);
+saveState(state);
+export function storageAvailable(){return !sessionOnly}
+export function setPreferences(options){
+  getState();
+  Object.assign(state,options);
+  emit();
+}
+export function rate(options){
+  setPreferences({rating:{...state.rating,...options}});
+}
+export function recordAttempt(){
+  getState();
+  if(state.newPlayer){
+    state.newPlayer=false;
+    state.rating.pending=true;
+    saveState(state);
   }
-
-  const next = {
-    ...current,
-    lastActiveDate: today,
-    kindStreak,
-    restPasses,
-    streakNotice,
-    daily: {
-      date: today,
-      scrollBreaker: false,
-      brainSpark: false,
-      microHabit: false
-    }
-  };
-  saveState(next);
-  return next;
 }
 
 function saveState(next) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   } catch {
-    // Ignore storage quota errors in private browsing
+    sessionOnly=true;
   }
 }
 
 function emit() {
+  rollDayIfNeeded(state);
+  const wasDone=state.history[state.daily.date]===3;
+  sync(state);
+  if(!wasDone && state.kindStreak && countTasks(state.daily)===3 && !state.newPlayer && !state.rating.value && !state.rating.dismissed && state.rating.last!==state.daily.date) state.rating.pending=true;
   saveState(state);
   listeners.forEach((fn) => fn(state));
 }
@@ -191,51 +199,26 @@ export function setDifficulty(mode) {
   emit();
 }
 
-export function clearStreakNotice() {
-  if (!state.streakNotice) return;
-  state = { ...state, streakNotice: '' };
-  emit();
-}
-
 export function setCustomHabit(habit) {
+  getState();
+  if(state.daily.microHabit) return;
   state = { ...state, habit };
   emit();
 }
 
-function registerDailyCompletion(nextDaily) {
-  const today = todayKey();
-  const prevAny = state.daily.scrollBreaker || state.daily.brainSpark || state.daily.microHabit;
-  const nowAny = nextDaily.scrollBreaker || nextDaily.brainSpark || nextDaily.microHabit;
-
-  const activeDays = state.activeDays.includes(today)
-    ? state.activeDays
-    : [...state.activeDays, today];
-
-  let kindStreak = state.kindStreak;
-  let restPasses = state.restPasses;
-
-  if (!prevAny && nowAny) {
-    kindStreak += 1;
-    if (kindStreak % 7 === 0 && restPasses < 2) {
-      restPasses += 1;
-    }
-  }
-
-  return { activeDays, kindStreak, restPasses };
-}
-
 export function toggleMicroHabit() {
+  getState();
   const nowDone = !state.daily.microHabit;
   const nextDaily = { ...state.daily, microHabit: nowDone };
-  const streakUpdates = registerDailyCompletion(nextDaily);
+
 
   const deltaWins = nowDone ? 1 : -1;
   const nextWins = Math.max(0, state.stats.totalWins + deltaWins);
-  const nextFocus = Math.min(100, Math.max(10, state.stats.axes.focus + (nowDone ? 3 : -2)));
+  const nextFocus = Math.min(100, Math.max(10, state.stats.axes.focus + (nowDone ? 3 : -3)));
 
   state = {
     ...state,
-    ...streakUpdates,
+
     daily: nextDaily,
     stats: {
       ...state.stats,
@@ -251,8 +234,9 @@ export function toggleMicroHabit() {
 }
 
 export function recordGameWin({ axis, solvedFirstTry = true, markBrainSpark = true }) {
+  recordAttempt();
   const nextDaily = markBrainSpark ? { ...state.daily, brainSpark: true } : { ...state.daily };
-  const streakUpdates = registerDailyCompletion(nextDaily);
+
 
   const gain = solvedFirstTry ? 4 : 2;
   const prevAxis = state.stats.axes[axis] ?? 18;
@@ -271,7 +255,7 @@ export function recordGameWin({ axis, solvedFirstTry = true, markBrainSpark = tr
 
   state = {
     ...state,
-    ...streakUpdates,
+
     flowLevel: nextFlow,
     daily: nextDaily,
     stats: {
@@ -285,14 +269,15 @@ export function recordGameWin({ axis, solvedFirstTry = true, markBrainSpark = tr
 }
 
 export function recordScrollBreakerWin({ trigger = 'autopilot', minutes = 15 }) {
-  const nextDaily = { ...state.daily, scrollBreaker: true, brainSpark: true };
-  const streakUpdates = registerDailyCompletion(nextDaily);
+  getState();
+  const nextDaily = { ...state.daily, scrollBreaker: true };
+
 
   const prevTrigger = state.stats.triggers[trigger] || 0;
 
   state = {
     ...state,
-    ...streakUpdates,
+
     daily: nextDaily,
     stats: {
       ...state.stats,
