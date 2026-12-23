@@ -1,3 +1,4 @@
+import {mountExtra} from './extraGames.js';
 import { getState, setDifficulty } from './state.js';
 import { playTap } from './sound.js';
 import { mountPatternPulse } from './patternPulse.js';
@@ -6,6 +7,8 @@ import { mountLogicFlip } from './logicFlip.js';
 import { mountNumberFlow } from './numberFlow.js';
 
 const GAMES = [
+ {id:'sequence',title:'Sequence Trail',chip:'Pattern recognition',chipClass:'chip-sage',desc:'Find the missing number in five sequences.',mount:(r,o)=>mountExtra(r,o,'sequence')},
+ {id:'math',title:'Math Mosaic',chip:'Mental arithmetic',chipClass:'chip-sky',desc:'Solve five short arithmetic puzzles at your own pace.',mount:(r,o)=>mountExtra(r,o,'math')},
   {
     id: 'pattern',
     title: 'Pattern Pulse',

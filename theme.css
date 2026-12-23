@@ -1167,3 +1167,12 @@ footer{padding:18px 0;text-align:center;font-size:.8rem;color:var(--muted)}
 .calendar button.day[aria-pressed=true]{outline:2px solid currentColor;outline-offset:1px}
 .calendar button.day:disabled{opacity:.35}
 #record{padding:12px;line-height:1.6;margin:10px 0;overflow-wrap:anywhere}
+.bottom-nav{grid-template-columns:repeat(3,1fr)}
+#frost{position:fixed;right:16px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:30;animation:frosta-drift 7s ease-in-out infinite;touch-action:manipulation}
+@keyframes frosta-drift{0%,100%{transform:translate(0,0)}50%{transform:translate(-12px,-24px)}}
+@media(prefers-reduced-motion:reduce){#frost{animation:none}}
+html[data-calm-motion] #frost,html[data-calm-motion] #frost svg{animation:none}
+html[data-hide-frosta] #frost{display:none}
+body:has(#modal-root:not(.hidden)) #frost,body:has(#review:not([hidden])) #frost{visibility:hidden}
+#frost{bottom:calc(108px + env(safe-area-inset-bottom))}
+#sheet input[type=checkbox]{width:20px;height:20px;vertical-align:middle;accent-color:var(--sage)}

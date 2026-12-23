@@ -1,3 +1,4 @@
+import {interfaceLanguages,pref,save,tr,applyInterface} from './interface.js';
 import {getState,toggleSound,setPreferences,subscribe,todayKey,recordAttempt,rate,countTasks,storageAvailable} from './state.js';
 import {playTap} from './sound.js';
 import {setupFrosta} from './frosta.js';
@@ -22,6 +23,7 @@ function appearance(){
  $('saved-score').textContent=s.rating.value?s.rating.value+' / 5 · '+(storageAvailable()?'Saved on this device':'This session only'):'Choose a score from ½ to 5 stars.';
  $('sound-toggle').textContent=s.soundEnabled?'Sound on':'Sound off';
  $('sound-toggle').setAttribute('aria-pressed',s.soundEnabled);
+ applyInterface(s.soundEnabled);
 }
 const scheme=matchMedia('(prefers-color-scheme: dark)');
 if(scheme.addEventListener)scheme.addEventListener('change',appearance);
@@ -35,7 +37,7 @@ if(!sheet.showModal){
 function show(title,html){
  sheet.innerHTML=`<div class="section-header"><h2 class="section-title" id="dialog-title">${title}</h2><button id="dismiss" class="pill-btn">Close</button></div>${html}`;
  sheet.setAttribute('aria-labelledby','dialog-title');
- $('dismiss').onclick=()=>sheet.close();
+ $('dismiss').textContent=tr(10);$('dismiss').onclick=()=>sheet.close();
  if(!sheet.open)sheet.showModal();
  sheet.scrollTop=0;
 }
@@ -80,10 +82,16 @@ async function notify(reg,test=false){
  });
 }
 $('looks').onclick=()=>{
- show('Choose a theme',`<div class="looks">${Object.entries(themes).map(([id,label])=>`<button class="choice-btn" data-look="${id}"><i></i>${label}</button>`).join('')}</div><p class="small muted">System follows your device. Match world changes the colors when you switch worlds.</p>
+ show(tr(3),`<p class="small muted">DoomBreak · Release 11</p><label>${tr(13)} <select id="ui-language">${Object.entries(interfaceLanguages).map(([id,name])=>`<option value="${id}">${name}</option>`).join('')}</select></label><p class="small muted">Navigation and common controls are translated; puzzle content remains English.</p><p><label><input type="checkbox" id="show-frosta"> ${tr(14)}</label></p><p><label><input type="checkbox" id="calm-motion"> ${tr(15)}</label></p><button class="pill-btn" id="settings-sound">${tr(getState().soundEnabled?5:6)}</button><h3>Theme</h3><div class="looks">${Object.entries(themes).map(([id,label])=>`<button class="choice-btn" data-look="${id}"><i></i>${label}</button>`).join('')}</div><p class="small muted">System follows your device. Match world changes the colors when you switch worlds.</p>
  <h3>Update alerts</h3><p id="alert-status" aria-live="polite" class="small"></p>
  <button id="alerts" class="pill-btn primary">Enable alerts</button>
  <button id="test-alert" class="pill-btn" hidden>Test alert</button>`);
+ $('ui-language').value=pref('lang','en');
+ $('ui-language').onchange=e=>{save('lang',e.target.value);appearance();$('looks').onclick()};
+ $('show-frosta').checked=pref('frosta','1')==='1';$('show-frosta').onchange=e=>{save('frosta',e.target.checked?'1':'0');appearance()};
+ $('calm-motion').checked=pref('motion','0')==='1';$('calm-motion').onchange=e=>{save('motion',e.target.checked?'1':'0');appearance()};
+ $('settings-sound').onclick=()=>{toggleSound();$('settings-sound').textContent=tr(getState().soundEnabled?5:6)};
+ applyInterface(getState().soundEnabled);
  setupAlerts();
  const update=()=>sheet.querySelectorAll('[data-look]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.look===getState().theme));
  update();

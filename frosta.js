@@ -1,10 +1,11 @@
+import {specificReply} from './knowledge.js';
 import {languages,prompts,localReply} from './languages.js';
 import {tip,jokes,ideas,help,recommend,learn,forget} from './ai.js';
 import {getState,countTasks,setPreferences} from './state.js';
 import {world} from './worlds.js';
 const $=id=>document.getElementById(id);
-const face=`<svg aria-hidden="true" viewBox="0 0 80 80"><defs><linearGradient id="frost" x2="0" y2="1"><stop stop-color="white"/><stop offset=".6" stop-color="#c5fcff"/><stop offset="1" stop-color="#4bbcdf"/></linearGradient></defs>
-<g stroke="#fff" stroke-width="2" stroke-linejoin="round"><path fill="url(#frost)" d="M12 40C14 13 62 9 67 38Q72 45 78 37Q78 49 65 50Q55 62 70 66C54 79 25 69 15 52Q3 51 2 38Q8 45 12 40Z"/>
+const face=`<svg aria-hidden="true" viewBox="0 0 80 80"><defs><linearGradient id="iceGradient" x2="0" y2="1"><stop stop-color="white"/><stop offset=".6" stop-color="#c5fcff"/><stop offset="1" stop-color="#4bbcdf"/></linearGradient></defs>
+<g stroke="#fff" stroke-width="2" stroke-linejoin="round"><path fill="url(#iceGradient)" d="M12 40C14 13 62 9 67 38Q72 45 78 37Q78 49 65 50Q55 62 70 66C54 79 25 69 15 52Q3 51 2 38Q8 45 12 40Z"/>
 <path fill="#55d5ff" d="M24 22L17 9L33 16L40 2L47 16L61 9L55 22Q40 17 24 22Z"/><path fill="#ffdb54" d="M40 9L45 16L40 23L35 16Z"/></g>
 <g fill="#12324a"><ellipse cx="26" cy="37" rx="3.6" ry="5"/><ellipse cx="53" cy="37" rx="3.6" ry="5"/><path d="M34 41Q40 50 46 41" fill="none" stroke="#12324a" stroke-width="3" stroke-linecap="round"/></g><g fill="#ff93a4"><ellipse cx="21" cy="45" rx="5" ry="3"/><ellipse cx="58" cy="45" rx="5" ry="3"/></g></svg>`;
 const groups={
@@ -44,7 +45,10 @@ function match(q){
 let j=0,k=0,last='',which=0;
 export function reply(input,s=getState()){
  if(/\b(yesterday|history|past days?|previous days?)\b/i.test(input))return {text:'Open My world and scroll to Your streak. Tap a date to see completed tasks. Previous takes you back a month.'};
- const localized=localReply(input,s);if(localized)return localized;
+ const localized=localReply(input,s);
+ if(localized&&!localized.report)return localized;
+ const specific=specificReply(input,s);if(specific)return {text:specific};
+ if(localized)return localized;
  const q=input.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),w=world(s);
  if(w.id==='neutral')w.label='Pip';
  const left=w.levels[w.stage]-w.points;
@@ -55,7 +59,7 @@ export function reply(input,s=getState()){
  hero:`You’re with ${w.label}. Pick another companion on Today, then open My world to see their island and progress. Your daily tasks and streak stay shared.`,
  habit:(remaining.length?'Still to do: '+remaining.join(', ')+'. ':'All three done today! ')+tip(s),
  stats:`You have ${s.stats.totalWins} total wins and ${s.stats.gamesPlayed} games played. See My world for your calendar. Time saved is an estimate, not phone tracking.`,
- theme:'Tap Theme at the top. Try Light, Dark or Match world to follow your companion.',
+ theme:'Open Settings and choose Theme. Try Light, Dark or Match world to follow your companion.',
  privacy:'Progress stays in this browser. Use the same browser and device each time. Deleting site data can erase progress. Chat lasts until reload. Reports are shared only when you send them.',
  feedback:'Below the main content, pick a half or full star or tap Write to Manav. Review the email draft and press Send in your mail app.',
  intro:'DoomBreak turns a scrolling urge into a short break. In Today, tap Start reset, solve a puzzle and finish the pause. Then do the small habit and mark it done. Games lets you practise. My world shows what you’ve earned.',
@@ -132,7 +136,7 @@ function report(parent,question){
  }
 }
 export function setupFrosta({show,navigate,suggest}){
- const nav=document.querySelector('.bottom-nav');
+ const nav=document.body;
  nav.insertAdjacentHTML('beforeend',`<button type="button" id="frost" aria-label="Chat with Frosta" aria-haspopup="dialog">${face}<span id="bubble">Psst… need a tiny hint?</span></button>`);
  const log=document.createElement('div');log.id='f-log';log.setAttribute('role','log');
  function line(message,mine=false){
