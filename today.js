@@ -1,7 +1,8 @@
+import {getActiveHero,renderHeroSvg,SQUAD_HEROES} from "./mascot.js";
 import {getState,setPreferences,HABIT_PRESETS,setCustomHabit,toggleMicroHabit,countTasks,storageAvailable} from './state.js';
 import {playTap,playWin} from './sound.js';
 import {openScrollBreaker} from './scrollBreaker.js';
-import {worldPanel,wireWorld,reward} from './worlds.js';
+import {wireWorld,reward} from './worlds.js';
 function openHabitModal(onSaved) {
   const modalRoot = document.getElementById('modal-root');
   const current = getState().habit;
@@ -82,7 +83,16 @@ export function renderToday(root,{navigate,guide}){
     ];
     root.innerHTML=`
     ${s.tutorial?'<div class="welcome"><strong>New here?</strong> Try one puzzle, pause, then do a small habit. <button class="link" id="tour">Show me how</button><button id="skip">Skip</button></div>':''}
-    ${worldPanel(s)}
+    <section class="world-card companion">
+      <div class="buddy">
+        <div class="portrait" aria-hidden="true">${renderHeroSvg(s.heroId,'happy',80)}</div>
+        <div><div class="kicker">Today’s companion</div><h2>${getActiveHero().name}</h2>
+        <span class="small muted">${['Pick a target to begin.','One down. Two to go.','One more for a streak day.','You did it! See your rewards in My world.'][n]}</span></div>
+      </div>
+      <div class="tabs" role="group" aria-label="Choose a companion">
+        ${SQUAD_HEROES.map((h,i)=>`<button data-world="${h.id}" aria-pressed="${h.id===getActiveHero().id}">${['Pip','Doom','Thunder','Shield','Nori'][i]}</button>`).join('')}
+      </div>
+    </section>
     <section class="card tasks">
     <div class="section-header"><h1 class="section-title">Today’s targets</h1><b>${n} / 3</b></div>
     <p class="small muted">${n===3?'All done. Your world will be here tomorrow.':'Each target adds a charm to the scene. Complete all three for a streak day.'}</p>

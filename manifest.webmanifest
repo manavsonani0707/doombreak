@@ -1,9 +1,16 @@
 {
-  "name": "DoomBreak — Stress Relief & Brain IQ Game",
+  "id": "./index.html",
+  "name": "DoomBreak",
   "short_name": "DoomBreak",
-  "description": "Gen-Z Doomsday-themed stress relief game, IQ mini-games, and anti-doomscrolling habit tracker.",
+  "description": "Take a break from scrolling with puzzles, small habits and five growing worlds.",
   "start_url": "./index.html",
+  "scope": "./",
   "display": "standalone",
-  "background_color": "#0B0E14",
-  "theme_color": "#2EE59D"
+  "background_color": "#103539",
+  "theme_color": "#103539",
+  "icons": [
+    {"src":"./icon-192.png","sizes":"192x192","type":"image/png"},
+    {"src":"./icon-512.png","sizes":"512x512","type":"image/png"},
+    {"src":"./icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
 }

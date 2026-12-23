@@ -154,3 +154,30 @@ setInterval(rollover,15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollover()});
 window.addEventListener('storage',e=>{if(e.key==='mindsip_state_v1' && e.newValue && document.hidden) location.reload()});
 appearance();navigate(route);schedule();
+
+const install = $('install');
+let invitation;
+install.hidden = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+window.addEventListener('beforeinstallprompt', event => {
+  event.preventDefault();
+  invitation = event;
+});
+window.addEventListener('appinstalled', () => { install.hidden = true; });
+install.onclick = async () => {
+  if (invitation) {
+    const request = invitation;
+    invitation = null;
+    try {
+      await request.prompt();
+      if ((await request.userChoice).outcome === 'accepted') install.hidden = true;
+      return;
+    } catch { /* Show the browser instructions below. */ }
+  }
+  show('Install DoomBreak', `<p><b>Android</b> · Open Chrome’s menu and choose Install and create shortcut or Add to Home screen. Tap Install.</p>
+    <p><b>iPhone or iPad</b> · In Safari, tap Share, then Add to Home Screen. Turn on Open as Web App if shown and tap Add.</p>
+    <p><b>Computer</b> · Look for the install icon in the address bar in Chrome or Edge.</p>
+    <p class="small muted">Open the app once online before playing offline. Progress stays in this browser or app and may be separate on another device.</p>`);
+};
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Offline play unavailable', error));
+}

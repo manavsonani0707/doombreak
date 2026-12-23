@@ -1,7 +1,7 @@
 import { getState } from './state.js';
 
 export const SQUAD_HEROES = [
-  { id: 'neutral', name: 'Garden', role: 'Quiet Garden' },
+  { id: 'neutral', name: 'Pip the Sprout', role: 'Quiet Garden' },
   { id: 'doom', name: 'Victor Doom-Break', role: 'Emerald Strategist' },
   { id: 'thor', name: 'OG Thunder Bro', role: 'Storm-Hammer Hero' },
   { id: 'cap', name: 'Nomad Shield', role: 'Focus Tactician' },
@@ -33,7 +33,7 @@ export function getActiveHero() {
 export function renderHeroSvg(heroId = null, mood = 'happy', size = 60) {
   const id = heroId || getState().heroId || 'doom';
 
-  if(id==='neutral')return `<svg width="${size}" height="${size}" viewBox="0 0 64 64"><path d="M32 56V33Q5 36 6 9Q34 8 32 33Q32 7 58 6Q60 34 32 33" fill="#65c895" stroke="#33866c" stroke-width="3"/><ellipse cx="32" cy="55" rx="21" ry="5" fill="#b89468"/></svg>`;
+  if(id==='neutral')return `<svg width="${size}" height="${size}" viewBox="0 0 64 64"><path d="M32 56V33Q5 36 6 9Q34 8 32 33Q32 7 58 6Q60 34 32 33" fill="#65c895" stroke="#33866c" stroke-width="3"/><ellipse cx="32" cy="56" rx="20" ry="4" fill="#33866c" opacity=".3"/><rect x="14" y="30" width="36" height="26" rx="12" fill="#ffbd77"/><path d="M24 40v3m16-3v3m-12 3q4 5 8 0" stroke="#493124" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>`;
   if (id === 'thor') {
     const eyeGlow = mood === 'cheering' ? '#7DD3FC' : '#38BDF8';
     return `
