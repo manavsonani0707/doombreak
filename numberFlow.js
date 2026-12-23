@@ -117,6 +117,7 @@ export function mountNumberFlow(container, { onComplete, markBrainSpark = true }
         } else {
           attempts += 1;
           btn.classList.add('gentle-wrong');
+          document.dispatchEvent(new CustomEvent('frosta-miss',{detail:'number'}));
           playGentleNudge();
           container.querySelector('#nf-feedback').innerHTML = `<div class="feedback-note">${pickLine('miss')}</div>`;
         }
@@ -210,6 +211,7 @@ export function mountNumberFlow(container, { onComplete, markBrainSpark = true }
           }
         } else {
           mistakes += 1;
+          document.dispatchEvent(new CustomEvent('frosta-miss',{detail:'number'}));
           playGentleNudge();
           selectedIndices = [];
           render();

@@ -36,14 +36,21 @@
       </div>
 
       <div class="tools">
-        <button id="guide" class="icon-pill">Meet Nori</button>
+        <button id="guide" class="icon-pill">Meet Frosta</button>
         <button id="looks" class="icon-pill">Theme</button>
         <button id="sound-toggle" class="icon-pill">Sound</button>
+        <button id="install" class="pill-btn primary">Install app</button>
       </div>
     </header>
 
+    <section id="upgrade" class="card" hidden aria-live="polite">
+      <strong>Update DoomBreak?</strong>
+      <p class="small" id="upgrade-text">A new version is ready. Updating reloads this page. Finish your round first.</p>
+      <button class="pill-btn primary" id="apply">Update now</button>
+      <button class="pill-btn" id="postpone">Later</button>
+    </section>
     <main id="app-main" class="app-main" aria-live="polite"></main>
-    <button class="link" id="install">Install DoomBreak</button>
+
 
     <nav class="bottom-nav" aria-label="Primary navigation">
       <button class="nav-btn active" data-route="today" type="button">

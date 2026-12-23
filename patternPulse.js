@@ -225,6 +225,7 @@ export function mountPatternPulse(container, { onComplete, markBrainSpark = true
         } else {
           attempts += 1;
           btn.classList.add('gentle-wrong');
+          document.dispatchEvent(new CustomEvent('frosta-miss',{detail:'pattern'}));
           playGentleNudge();
           const fb = container.querySelector('#pp-feedback');
           fb.innerHTML = `<div class="feedback-note">${pickLine('miss')}</div>`;

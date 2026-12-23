@@ -1,7 +1,7 @@
 // Cache only the game under this Pages path. Other sites share the origin.
 const base = self.registration.scope;
 const prefix = 'doombreak-shell-';
-const cacheName = prefix + '2';
+const cacheName = prefix + '3'; // Increment for every release.
 const files = [
   'index.html','theme.css','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png',
   'app.js','ai.js','brainGym.js','echoGrid.js','logicFlip.js','mascot.js','mindGarden.js',
@@ -11,31 +11,51 @@ const files = [
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(files.map(url => new Request(url, {cache:'reload'})))));
 });
+// A browser can activate a worker even after every tab closes. Keep the
+// approved files separate from the worker lifecycle so Later survives that.
+const settings = 'doombreak-release';
+const marker = new URL('approved-version',base).href;
+async function approved(){
+  const store = await caches.open(settings);
+  const saved = await store.match(marker);
+  return saved ? saved.text() : cacheName;
+}
+async function selectVersion(name){
+  const store = await caches.open(settings);
+  await store.put(marker,new Response(name));
+  for (const key of await caches.keys()) {
+    if(key.startsWith(prefix) && key!==name && key!==cacheName &&
+       Number(key.slice(prefix.length)) < Number(cacheName.slice(prefix.length))) await caches.delete(key);
+  }
+}
 self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
-    for (const key of await caches.keys()) {
-      if (key.startsWith(prefix) && key !== cacheName) await caches.delete(key);
-    }
+  event.waitUntil((async()=>{
+    await selectVersion(await approved());
     await self.clients.claim();
   })());
 });
-self.addEventListener('fetch', event => {
-  const request = event.request;
-  if (request.method !== 'GET' || !request.url.startsWith(base)) return;
-  const path = request.url.split('?')[0];
-  const key = path === base ? files[0] : path;
-  if (!files.includes(key)) return;
-  event.respondWith((async () => {
-    const cache = await caches.open(cacheName);
-    try {
-      const response = await fetch(request, {cache:'no-cache'});
-      if (response.ok) {
-        await cache.put(key, response.clone()).catch(() => {});
-        return response;
-      }
-      return (await cache.match(key)) || response;
-    } catch {
-      return (await cache.match(key)) || Response.error();
+self.addEventListener('message', event=>{
+  const port=event.ports[0];
+  if(!port || !event.source?.url.startsWith(base)) return;
+  event.waitUntil((async()=>{
+    if(event.data==='apply'){
+      const shell=await caches.open(cacheName);
+      const ready=await Promise.all(files.map(url=>shell.match(url)));
+      if(!ready.every(Boolean)) return port.postMessage('failed');
+      await selectVersion(cacheName);
+      return port.postMessage('applied');
     }
+    if(event.data==='check') port.postMessage((await approved())===cacheName?'current':'available');
+  })().catch(()=>port.postMessage('failed')));
+});
+self.addEventListener('fetch',event=>{
+  const request=event.request;
+  if(request.method!=='GET' || !request.url.startsWith(base))return;
+  const path=request.url.split('?')[0];
+  const key=path===base?files[0]:path;
+  if(!files.includes(key))return;
+  event.respondWith((async()=>{
+    const cache=await caches.open(await approved());
+    return (await cache.match(key)) || fetch(request);
   })());
 });

@@ -139,7 +139,8 @@ export function mountEchoGrid(container, { onComplete, markBrainSpark = true } =
     } else {
       attempts += 1;
       tile.classList.add('miss');
-      playGentleNudge();
+      document.dispatchEvent(new CustomEvent('frosta-miss',{detail:'echo'}));
+          playGentleNudge();
       const fb = container.querySelector('#eg-feedback');
       fb.innerHTML = `<div class="feedback-note">${pickLine('miss')} Replaying the glow once more...</div>`;
       const t = setTimeout(() => {

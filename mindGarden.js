@@ -80,7 +80,7 @@ export function renderMindGarden(root,{guide}){
     <div class="numbers"><div><b>${stats.gamesPlayed}</b>Puzzles solved</div><div><b>${stats.scrollCravingsBeat}</b>Resets</div><div><b>${stats.minutesReclaimed}m</b>Est. time saved</div></div>
     <p class="small muted">Each completed reset counts as an estimated 15 minutes away from the feed. These scores reflect game practice, not an IQ assessment.</p>
     ${renderRadarSvg(stats.axes)}
-    <button class="pill-btn" id="tip">Get a tip from Nori</button>
+    <button class="pill-btn" id="tip">Get a tip from Frosta</button>
    </section>`;
    wireWorld(root,render);
    root.querySelector('#tip').onclick=guide;

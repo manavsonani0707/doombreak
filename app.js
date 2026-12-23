@@ -1,7 +1,7 @@
 import {getState,toggleSound,setPreferences,subscribe,todayKey,recordAttempt,rate,countTasks,storageAvailable} from './state.js';
 import {playTap} from './sound.js';
-import {tip,jokes,ideas} from './ai.js';
-import {renderHeroSvg} from './mascot.js';
+import {tip,jokes,ideas,help,classify,recommend,learn,forget} from './ai.js';
+
 import {renderToday} from './today.js';
 import {renderBrainGym} from './brainGym.js';
 import {renderMindGarden} from './mindGarden.js';
@@ -34,17 +34,62 @@ $('looks').onclick=()=>{
  update();
  sheet.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>{setPreferences({theme:b.dataset.look});update()});
 };
+let difficulty='', misses=0;
+document.addEventListener('frosta-miss',e=>{
+  if(!Object.hasOwn(help,e.detail))return;
+  if(difficulty!==e.detail) misses=0;
+  difficulty=e.detail;
+  if(++misses===2){
+    $('guide').dataset.help='true';
+    if(modal.classList.contains('hidden'))toast('Stuck? Meet Frosta has a tip for '+help[difficulty][0]+'.');
+  }
+});
 function guide(){
- show('Meet Nori',`<div class="nori">${renderHeroSvg('nori','happy',70)}<p>I’m your built-in guide. I use your progress on this device to suggest a next step. No login, API key or live AI needed.</p></div>
- <ol class="steps"><li>Choose <b>Start reset</b> when you feel like scrolling.</li><li>Pick a trigger and solve one puzzle. Finish the short pause to earn two targets in one reset.</li><li>Do your small habit, then choose <b>Mark done</b>. All three targets count as one streak day.</li></ol>
- <div class="tabs"><button id="advice">My next step</button><button id="idea">Challenge</button><button id="joke">Joke</button></div>
- <p class="feedback-note" id="answer" role="status"></p><button class="pill-btn primary" id="try">Try a puzzle</button>`);
- let j=0,k=0;
- $('answer').textContent=tip(getState());
- $('advice').onclick=()=>$('answer').textContent=tip(getState());
- $('joke').onclick=()=>$('answer').textContent=jokes[j++%jokes.length];
- $('idea').onclick=()=>$('answer').textContent=ideas[k++%ideas.length];
+ const suggested=misses>=2?difficulty:'';
+ $('guide').dataset.help='false';
+ show('Meet Frosta',`<div class="nori"><span class="frost-icon" aria-hidden="true">❄</span>
+ <p>I can help with puzzles, streaks and the app. Your questions stay on this device. I learn from your votes.</p></div>
+ <form id="ask-frosta"><label for="question">What’s giving you trouble?</label>
+ <input id="question" type="text" autocomplete="off" maxlength="180" placeholder="Why did my streak reset?" required>
+ <div class="frosta-actions"><button class="pill-btn primary">Ask Frosta</button>
+ <button type="button" class="pill-btn" id="advice">My next step</button></div></form>
+ <label class="small" for="topic">Or choose a topic</label>
+ <select id="topic">${Object.entries(help).map(([k,[name]])=>`<option value="${k}">${name}</option>`).join('')}</select>
+ <p class="feedback-note" id="answer" role="status"></p>
+ <div id="vote" hidden>Did that help?<div class="frosta-actions"><button class="pill-btn" id="yes">Yes</button><button class="pill-btn" id="no">Try another tip</button></div></div>
+ <details id="report"><summary>Report a problem</summary>
+ <p class="small">Only the selected topic goes into the draft. GitHub requires an account. If you submit, your username and report will be public. Leave out names, contact details and personal information.</p>
+ <a id="draft" target="_blank" rel="noopener noreferrer">Review public GitHub draft</a></details>
+ <details><summary>How to play and privacy</summary><p>Start a reset, solve the puzzle and finish the pause. Then do your habit and mark it done.</p>
+ <p>Frosta matches English keywords and ranks tips by your votes. Repeated mistakes suggest a topic during this session. No chat history is saved. Only tip vote counts are stored for learning.</p>
+ <button class="link" id="forget">Forget tip votes</button></details>
+ <div class="frosta-actions"><button class="pill-btn" id="idea">Challenge</button><button class="pill-btn" id="joke">Joke</button><button class="pill-btn primary" id="try">Try a puzzle</button></div>`);
+ let j=0,k=0,index=0;
+ const topic=$('topic');
+ function draft(){
+   const name=help[topic.value][0];
+   $('draft').textContent='Review public GitHub draft · '+name;
+   $('draft').href='https://github.com/manavsonani0707/doombreak/issues/new?'+new URLSearchParams({
+     title:'[Frosta] '+name,
+     body:'Topic: '+name+'\n\nWhat happened?\n\nWhat did you expect?\n\nSteps to reproduce (no personal information):\n'
+   });
+ }
+ function message(text){$('vote').hidden=true;$('answer').textContent=text}
+ function advise(key,i=recommend(key)){
+   topic.value=key;index=i;draft();
+   message(help[key][2+i]);$('vote').hidden=false;
+ }
+ topic.onchange=()=>advise(topic.value);
+ $('ask-frosta').onsubmit=e=>{e.preventDefault();advise(classify($('question').value));$('question').value=''};
+ $('yes').onclick=()=>{learn(topic.value,index,true);$('vote').hidden=true};
+ $('no').onclick=()=>{learn(topic.value,index,false);advise(topic.value,1-index)};
+ $('forget').onclick=()=>{forget();$('forget').textContent='Tip votes cleared'};
+ $('advice').onclick=()=>message(tip(getState()));
+ $('joke').onclick=()=>message(jokes[j++%jokes.length]);
+ $('idea').onclick=()=>message(ideas[k++%ideas.length]);
  $('try').onclick=()=>{sheet.close();navigate('gym')};
+ topic.value='other';draft();
+ if(suggested)advise(suggested);else message(tip(getState()));
  if(getState().tutorial){setPreferences({tutorial:false});main.querySelector('.welcome')?.remove()}
 }
 $('guide').onclick=guide;
@@ -141,6 +186,7 @@ subscribe(s=>{
  const before=world(prior),after=world(s);
  const earned=['scrollBreaker','brainSpark','microHabit'].filter(k=>s.daily[k]&&!prior.daily[k]).map(k=>reward(s,k));
  if(after.stage>before.stage)earned.push(after.items[after.stage-1]);
+ if(s.stats.gamesPlayed>prior.stats.gamesPlayed){difficulty='';misses=0;$('guide').dataset.help='false'}
  if(earned.length)toast('Unlocked · '+earned.join(' + ')+(countTasks(s.daily)===3?' · Day complete!':''));
  prior=structuredClone(s);
  schedule();
@@ -180,5 +226,51 @@ install.onclick = async () => {
     <p class="small muted">Open the app once online before playing offline. Progress stays in this browser or app and may be separate on another device.</p>`);
 };
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Offline play unavailable', error));
+  const sw = navigator.serviceWorker;
+  const prompt = $('upgrade');
+  let registration, deferred=false;
+  function query(worker, action) {
+    return new Promise(resolve=>{
+      const channel=new MessageChannel();
+      const timeout=setTimeout(()=>{channel.port1.close();resolve('failed')},6000);
+      channel.port1.onmessage=e=>{
+        clearTimeout(timeout);
+        channel.port1.close();
+        resolve(e.data);
+      };
+      worker.postMessage(action,[channel.port2]);
+    });
+  }
+  async function check(){
+    const worker=registration?.waiting || sw.controller;
+    if (!worker || deferred) return;
+    const result=await query(worker,'check');
+    if(!deferred && result==='available')prompt.hidden=false;
+    if(result==='current')prompt.hidden=true;
+  }
+  $('postpone').onclick=()=>{deferred=true;prompt.hidden=true};
+  $('apply').onclick=async()=>{
+    const worker=registration?.waiting || sw.controller;
+    if(!worker)return;
+    $('apply').disabled=$('postpone').disabled=true;
+    const result=await query(worker,'apply');
+    if(result==='applied'){
+      location.reload();
+    }else{
+      $('upgrade-text').textContent='Update unavailable. Reopen online to try again.';
+      $('apply').disabled=$('postpone').disabled=false;
+    }
+  };
+  sw.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+    registration=reg;
+    const watch=()=>reg.installing?.addEventListener('statechange',check);
+    reg.addEventListener('updatefound',watch);
+    watch();
+    sw.addEventListener('controllerchange',check);
+    check();
+    window.addEventListener('online',()=>reg.update().catch(()=>{}));
+    document.addEventListener('visibilitychange',()=>{
+      if(!document.hidden){check();reg.update().catch(()=>{})}
+    });
+  }).catch(error=>console.warn('Offline play unavailable',error));
 }
