@@ -24,6 +24,16 @@
   <link rel="stylesheet" href="./theme.css" />
 </head>
 <body>
+  <button type="button" id="studio" aria-label="MASO Productions, made by Manav Sonani. Skip intro" hidden>
+    <svg viewBox="0 0 240 160" aria-hidden="true">
+      <g class="ribbon"><path fill="#078b7c" d="M12 139L61 8L91 47L65 128Z"/><path fill="#49f9d0" d="M12 139L40 42L79 91Z"/><path fill="#20cfae" d="M40 42L61 8L79 91Z"/></g>
+      <g class="ribbon"><path fill="#078b7c" d="M228 139L179 8L149 47L175 128Z"/><path fill="#49f9d0" d="M228 139L200 42L161 91Z"/><path fill="#20cfae" d="M200 42L179 8L161 91Z"/></g>
+      <path class="flash" fill="#ffcf35" d="M142 48L93 111L119 107L99 148L153 92L127 95L162 45Z"/>
+      <path fill="#4ef9d2" d="M40 42L61 8L120 47L179 8L200 42L120 88Z"/>
+    </svg>
+    <strong>MASO</strong><span>PRODUCTIONS</span><small>Made by Manav Sonani</small>
+    <em>Tap to skip</em>
+  </button>
   <div class="ambient-glow" aria-hidden="true"></div>
   <div class="app-shell">
     <header class="topbar">
@@ -36,7 +46,7 @@
       </div>
 
       <div class="tools">
-        <button id="guide" class="icon-pill">Meet Frosta</button>
+        <button id="guide" class="icon-pill">Game guide</button>
         <button id="looks" class="icon-pill">Theme</button>
         <button id="sound-toggle" class="icon-pill">Sound</button>
         <button id="install" class="pill-btn primary">Install app</button>
@@ -49,9 +59,14 @@
       <button class="pill-btn primary" id="apply">Update now</button>
       <button class="pill-btn" id="postpone">Later</button>
     </section>
-    <main id="app-main" class="app-main" aria-live="polite"></main>
+    <main id="app-main" class="app-main" aria-live="polite"><p>Loading DoomBreak… If the game doesn’t open, try your phone’s main browser with JavaScript enabled.</p></main>
 
 
+    <section class="card voices" aria-label="DoomBreak ratings and feedback">
+      <div><h2>Rate DoomBreak</h2><p class="small muted" id="saved-score">Choose a score from ½ to 5 stars.</p><button class="pill-btn" id="rate-project">Rate the game</button></div>
+      <div><h2>Feedback</h2><p class="small muted">Found a bug or have an idea?</p><button class="pill-btn primary" id="feedback">Write to Manav</button></div>
+    </section>
+    <footer><button class="link" id="intro-replay">MASO Productions</button> · Made by Manav Sonani</footer>
     <nav class="bottom-nav" aria-label="Primary navigation">
       <button class="nav-btn active" data-route="today" type="button">
         <span class="nav-icon" aria-hidden="true">&#9889;</span>
@@ -62,7 +77,7 @@
         <span>Games</span>
       </button>
       <button class="nav-btn" data-route="garden" type="button">
-        <span class="nav-icon" aria-hidden="true">&#127756;</span>
+        <i class="globe" aria-hidden="true"></i>
         <span>My world</span>
       </button>
     </nav>

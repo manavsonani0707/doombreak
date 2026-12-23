@@ -28,7 +28,7 @@ export const help = {
    'Complete all three Today targets before local midnight. Missing a full day resets the streak. Check My world for the calendar.',
    'Use the same browser or installed app each time. Progress is stored locally. Clearing site data removes it.'],
   install:['App installation','install installation phone iphone android app download shortcut screen',
-   'Open DoomBreak directly in Chrome or Safari. Tap Install app at the top. The button disappears in standalone mode.',
+   'Open the live DoomBreak site in Chrome or Safari. Tap Install app at the top. Downloaded files and already installed apps hide this button.',
    'On iPhone, use Safari’s Share menu and Add to Home Screen. On Android, check Chrome’s menu for Install.'],
   sound:['Sound','silent mute muted music audio hear volume sound sounds',
    'Check that Sound is on, then tap the character on Today to play a short sample.',
@@ -43,15 +43,6 @@ export const help = {
    'Choose a topic below for more specific help. You can also report a problem without sharing your chat.',
    'Finish any active round, then reopen DoomBreak. Avoid clearing site data because that removes progress.']
 };
-export function classify(text){
-  const words=new Set(text.toLowerCase().match(/[a-z]+/g)||[]);
-  let best='other',score=0;
-  for(const [key,[,terms]] of Object.entries(help)){
-    const hits=terms.split(' ').filter(word=>words.has(word)).length;
-    if(hits>score){best=key;score=hits}
-  }
-  return best;
-}
 const memory='doombreak-frosta-v1';
 let votes={};
 try { votes=JSON.parse(localStorage.getItem(memory))||{}; } catch {}

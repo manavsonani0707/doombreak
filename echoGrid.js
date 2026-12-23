@@ -11,10 +11,10 @@ export function mountEchoGrid(container, { onComplete, markBrainSpark = true } =
 
   const sequence = [];
   while (sequence.length < seqLength) {
-    const candidate = Math.floor(Math.random() * totalCells);
-    if (sequence[sequence.length - 1] !== candidate) {
-      sequence.push(candidate);
-    }
+    const previous = sequence[sequence.length-1];
+    let candidate = Math.floor(Math.random() * (sequence.length ? totalCells-1 : totalCells));
+    if (candidate >= previous) candidate++;
+    sequence.push(candidate);
   }
 
   let phase = 'watching'; // 'watching' | 'recalling' | 'won'

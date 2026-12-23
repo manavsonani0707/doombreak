@@ -95,15 +95,15 @@ export function renderToday(root,{navigate,guide}){
     </section>
     <section class="card tasks">
     <div class="section-header"><h1 class="section-title">Today’s targets</h1><b>${n} / 3</b></div>
-    <p class="small muted">${n===3?'All done. Your world will be here tomorrow.':'Each target adds a charm to the scene. Complete all three for a streak day.'}</p>
+    <p class="small muted">${s.history[s.daily.date]===3?'Streak day secured. Undoing a habit won’t remove it.':'Each target adds a charm to the scene. Complete all three for a streak day.'}</p>
     ${rows.map(([key,label,desc,action])=>`<div class="mission ${s.daily[key]?'done':''}">
       <span class="tick" aria-hidden="true">${s.daily[key]?'✓':''}</span><div><strong id="name-${key}">${label}</strong>
-      <span class="small muted">${s.daily[key]?'Earned: '+reward(s,key):desc+' · '+reward(s,key)}</span></div>
+      <span class="small muted">${s.daily.owners?.[key]?'Earned: '+reward(s,key):desc+' · '+reward(s,key)}</span></div>
       <div class="row-actions">${s.daily[key] && key!=='microHabit'?'':`<button class="pill-btn ${key==='scrollBreaker'?'primary':''}" id="do-${key}">${s.daily[key]?'Undo':action}</button>`}
       ${key==='microHabit'&&!s.daily.microHabit?'<button class="link" id="swap">Swap</button>':''}</div></div>`).join('')}
     ${s.daily.scrollBreaker?'<button class="link" id="again">Take another reset</button>':''}
     </section>
-    <div class="numbers"><div><b>${s.kindStreak}</b>Day streak</div><div><b>${s.best}</b>Best streak</div><div><b>${s.stats.minutesReclaimed}m</b>Est. time saved</div></div>
+    <div class="numbers"><div><b>${s.kindStreak}</b><i class="flame" aria-hidden="true"></i> Day streak</div><div><b>${s.best}</b>Best streak</div><div><b>${s.stats.minutesReclaimed}m</b>Est. time saved</div></div>
     <small class="muted">${storageAvailable()?'Progress stays in this browser.':'Storage unavailable. Progress lasts for this session only.'}</small>`;
     const find=id=>root.querySelector('#'+id);
     find('name-microHabit').textContent=s.habit.title;

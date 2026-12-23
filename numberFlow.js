@@ -16,21 +16,11 @@ function buildPairPuzzle(level) {
   const a1 = 3 + Math.floor(Math.random() * (target - 6));
   const b1 = target - a1;
 
-  let a2 = 3 + Math.floor(Math.random() * (target - 6));
-  while (a2 === a1 || a2 === b1) {
-    a2 = 3 + Math.floor(Math.random() * (target - 6));
-  }
-  const b2 = target - a2;
-
-  const distractors = [];
-  while (distractors.length < 2) {
-    const cand = 2 + Math.floor(Math.random() * (target - 3));
-    const existing = [a1, b1, a2, b2, ...distractors];
-    const formsAccidentalPair = existing.some((x) => x + cand === target);
-    if (!existing.includes(cand) && !formsAccidentalPair) {
-      distractors.push(cand);
-    }
-  }
+  const pool = shuffle(Array.from({length:target-5},(_,i)=>i+3));
+  const a2 = pool.find(n=>n!==a1 && n!==b1);
+  const b2 = target-a2;
+  const spare = pool.filter(n=>![a1,b1,a2,b2].includes(n));
+  const distractors = [spare[0],spare.find(n=>n!==spare[0] && n+spare[0]!==target)];
 
   const bubbles = shuffle([a1, b1, a2, b2, ...distractors]);
   return { mode: 'pairs', target, bubbles };
@@ -44,15 +34,14 @@ function buildComparePuzzle(level) {
   const offset = (Math.random() > 0.5 ? 1 : -1) * (3 + Math.floor(Math.random() * 9));
   const valB = valA + offset;
   const mulB = 3 + Math.floor(Math.random() * 5);
-  const baseB = Math.max(4, Math.round(valB / mulB));
+  let baseB = Math.max(4, Math.round(valB / mulB));
+  if(baseB*mulB===valA)baseB++;
   const actualB = baseB * mulB;
 
   const eqA = `${baseA} × ${mulA}`;
   const eqB = `${baseB} × ${mulB}`;
 
-  if (valA === actualB) {
-    return buildComparePuzzle(level);
-  }
+
 
   return {
     mode: 'compare',

@@ -1,5 +1,5 @@
 import {getState,todayKey,relativeDay,countTasks} from './state.js';
-import {worldPanel,wireWorld,world,levels} from './worlds.js';
+import {worldPanel,wireWorld,world} from './worlds.js';
 function renderRadarSvg(axes) {
   const keys = [
     { k: 'pattern', label: 'Pattern' },
@@ -46,7 +46,7 @@ function renderRadarSvg(axes) {
   `;
 }
 
-export function renderMindGarden(root,{guide}){
+export function renderMindGarden(root,{chat}){
  let month=new Date();
  month.setDate(1);
  function render(){
@@ -57,23 +57,23 @@ export function renderMindGarden(root,{guide}){
   const days=Array.from({length:last},(_,i)=>{
     const day=new Date(month.getFullYear(),month.getMonth(),i+1),key=todayKey(day),n=s.history[key]||0;
     const title=key>today?'Upcoming':key in s.history?n+' of 3 targets':'No record';
-    return `<span aria-label="${key}: ${title}" title="${title}" class="day level${n} ${key===today?'today':''}" ${i===0?'style="grid-column-start:'+(month.getDay()+1)+'"':''}>${i+1}</span>`;
+    return `<button type="button" data-day="${key}" ${key>today?"disabled":""} aria-label="${key}: ${title}" title="${title}" class="day level${n} ${key===today?'today':''}" ${i===0?'style="grid-column-start:'+(month.getDay()+1)+'"':''}>${i+1}</button>`;
   }).join('');
   root.innerHTML=`${worldPanel(s)}
    <section class="card">
     <h1 class="section-title">Your collection</h1>
-    <p class="small muted">Wins carry across all twelve worlds. Each has its own landmarks. Daily charms refresh at midnight.</p>
-    <div class="gallery">${w.items.map((item,i)=>`<div class="${i<w.stage?'earned':''}"><b>${i<w.stage?'✦ ':''}${item}</b><small>${i<w.stage?'Unlocked':levels[i]+' wins'}</small></div>`).join('')}</div>
-    <p class="small">Today · ${w.tasks.map((item,i)=>([s.daily.scrollBreaker,s.daily.brainSpark,s.daily.microHabit][i]?'✓ ':'')+item).join(' / ')}</p>
-    <div class="surprise">${countTasks(s.daily)===3?'Daily discovery: '+['Moonlit lily','Sunstone','Amber feather','Cloud pearl','Star orchid','Silver seed','Jade feather'][new Date().getDay()]:'Complete today’s three targets for a daily discovery.'}
+    <p class="small muted">Every puzzle and reset earns a point for your selected companion. Your habit earns one point per day. Switch back anytime to continue. ${s.legacyOwner?'Earlier shared points went to '+world({...s,heroId:s.legacyOwner}).label+'.':''}</p>
+    <div class="gallery">${w.items.map((item,i)=>`<div class="${i<w.stage?'earned':''}"><b>${i<w.stage?'✦ ':''}${item}</b><small>${i<w.stage?'Unlocked':w.levels[i]+' points'}</small></div>`).join('')}</div>
+    <p class="small">Today · ${w.tasks.map((item,i)=>(w.charms[i]?'✓ ':'')+item).join(' / ')}</p>
+    <div class="surprise">${s.history[today]===3?'Daily discovery: '+['Moonlit lily','Sunstone','Amber feather','Cloud pearl','Star orchid','Silver seed','Jade feather'][new Date().getDay()]:'Complete today’s three targets for a daily discovery.'}
     ${s.best>=7?' ✦ Rare badge: Seven sunsets':''}${badge>=30?' ✦ Secret badge: Timekeeper':''}</div>
    </section>
    <section class="card"><h2 class="section-title">Your streak</h2>
-    <div class="numbers"><div><b>${s.kindStreak}</b>Current days</div><div><b>${s.best}</b>Best days</div><div><b>${badge}</b>Full days</div></div>
-    <p class="small muted">Complete all three targets to earn one day. Miss a full day and the streak resets. Previous wins stay. Older visits without verified completion are left blank.</p>
+    <div class="numbers"><div><b>${s.kindStreak}</b><i class="flame" aria-hidden="true"></i> Streak</div><div><b>${s.best}</b>Best days</div><div><b>${badge}</b>Full days</div></div>
+    <p class="small muted">Complete all three targets to earn one day. Miss a full day and the streak resets. Earned days stay marked even if you undo a habit. Older visits without verified completion are left blank.</p>
     <div class="section-header"><button class="pill-btn" id="prev">Previous</button><strong>${month.toLocaleString('en',{month:'long',year:'numeric'})}</strong><button class="pill-btn" id="next" ${todayKey(month).slice(0,7)>=today.slice(0,7)?'disabled':''}>Next</button></div>
     <div class="calendar">${'SMTWTFS'.split('').map(x=>'<b>'+x+'</b>').join('')}${days}</div>
-    <p class="small muted">Darker fill means more targets. Outlined date is today.</p>
+    <p class="small muted">Select a date to see your work on this device.</p><div class="card-soft" id="record" aria-live="polite"></div>
     <strong>Last 7 days</strong><p>${week.reduce((a,b)=>a+b,0)} of 21 targets · ${week.filter(n=>n===3).length} full days</p>
    </section>
    <section class="card"><h2 class="section-title">Practice stats</h2>
@@ -83,7 +83,17 @@ export function renderMindGarden(root,{guide}){
     <button class="pill-btn" id="tip">Get a tip from Frosta</button>
    </section>`;
    wireWorld(root,render);
-   root.querySelector('#tip').onclick=guide;
+   const dates=Array.from(root.querySelectorAll('[data-day]:enabled'));
+   function inspect(key){
+    const row=s.journal?.[key],count=s.history[key];
+    for(const b of dates)b.setAttribute('aria-pressed',String(b.dataset.day===key));
+    const shown=row?[row.reset?'✓ Reset':'– Reset',row.puzzle?'✓ Puzzle':'– Puzzle',row.habit?'✓ '+row.habit:'– Habit'].join(' · '):'Individual tasks weren’t recorded on this date.';
+    root.querySelector('#record').textContent=key+' · '+(count==null?'No recorded activity':count+'/3 targets · '+shown);
+   }
+   for(const b of dates)b.onclick=()=>inspect(b.dataset.day);
+   const keys=dates.map(b=>b.dataset.day);
+   inspect(keys.includes(today)?today:keys.reverse().find(k=>s.history[k])||keys[0]);
+   root.querySelector('#tip').onclick=chat;
    for(const [id,step] of [['prev',-1],['next',1]])root.querySelector('#'+id).onclick=()=>{month.setMonth(month.getMonth()+step);render()};
  }
  render();

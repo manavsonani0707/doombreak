@@ -8,17 +8,11 @@ export const HABIT_PRESETS = [
   { id: 'night', title: 'Park phone away 20 min before sleep', sub: 'Give your eyes and brain quiet closure' }
 ];
 
-export const GARDEN_ITEMS = [
-  { id: 'stones', name: 'Obsidian Base', unlocksAt: 0, note: 'Headquarters online—your anti-doomscroll timeline begins.' },
-  { id: 'sprout', name: 'Storm Spark', unlocksAt: 1, note: 'Unlocked on your first tiny win! Lightning focus activated.' },
-  { id: 'moss', name: 'Emerald Shield', unlocksAt: 3, note: '3 wins — blocks mindless 5-hour feed traps.' },
-  { id: 'tea', name: 'Energy Core', unlocksAt: 6, note: '6 wins — pure focus fuel without social media brainrot.' },
-  { id: 'bamboo', name: 'Thunder Hammer', unlocksAt: 10, note: '10 wins — OG Thunder approved mental sharpness.' },
-  { id: 'lotus', name: 'Cosmic Portal', unlocksAt: 15, note: '15 wins — stepping out of the algorithm matrix.' },
-  { id: 'lantern', name: 'Doomsday Beacon', unlocksAt: 22, note: '22 wins — guards your late-night sleep schedule.' },
-  { id: 'bonsai', name: 'Star-Shield Crest', unlocksAt: 30, note: '30 wins — unbreakable real-world habit streak.' },
-  { id: 'sunbeam', name: 'Multiverse Crown', unlocksAt: 40, note: '40 wins — total main-character control of your attention.' }
-];
+// Per-world targets. Keep the starting plot unlocked for new players.
+export function targets(id){
+  const difficulty=['neutral','pixel','kite','rime','dusk','nori','cap','veil','forge','thor','crag','doom'].indexOf(id);
+  return [0,1,3,6,10,15,22,30,40].map((base,i)=>base+Math.round(i*Math.max(0,difficulty)/8));
+}
 
 export function todayKey(date = new Date()) {
   const y = date.getFullYear();
@@ -117,12 +111,29 @@ function loadRawState() {
 }
 
 let state = loadRawState();
+// Old saves only recorded a shared total. Assign it once, without copying it.
+if(!state.points){
+  state.points={[state.heroId]:state.stats.totalWins};
+  if(state.stats.totalWins>0)state.legacyOwner=state.heroId;
+}
+state.daily.owners = state.daily.owners || {};
+for(const task of ['scrollBreaker','brainSpark','microHabit']){
+  if(state.daily[task] && !state.daily.owners[task])state.daily.owners[task]=state.heroId;
+}
+function award(task){
+  const id=state.heroId;
+  state.points[id]=(state.points[id]||0)+1;
+  if(task){
+    const owners=state.daily.owners || (state.daily.owners={});
+    if(!owners[task])owners[task]=id;
+  }
+}
 let sessionOnly=false;
 const listeners = new Set();
 function rollDayIfNeeded(current) {
   const today=todayKey();
   if(current.daily.date!==today){
-    current.history[current.daily.date]=countTasks(current.daily);
+    sync(current);
     current.daily={date:today, scrollBreaker:false,brainSpark:false,microHabit:false};
     current.lastActiveDate=today;
     current.rating.pending=false;
@@ -132,7 +143,11 @@ function rollDayIfNeeded(current) {
   return current;
 }
 function sync(s){
-  s.history[s.daily.date]=countTasks(s.daily);
+  s.journal=s.journal||{};
+  const d=s.daily;
+  if(!s.journal[d.date]||s.history[d.date]!==3)
+    s.journal[d.date]={reset:!!d.scrollBreaker,puzzle:!!d.brainSpark,habit:d.microHabit?s.habit.title:'',date:d.date};
+  if(s.history[s.daily.date]!==3)s.history[s.daily.date]=countTasks(s.daily);
   Object.assign(s,streaks(s.history,s.daily.date));
 }
 sync(state);
@@ -209,12 +224,14 @@ export function setCustomHabit(habit) {
 export function toggleMicroHabit() {
   getState();
   const nowDone = !state.daily.microHabit;
+  const first=nowDone && !state.daily.owners?.microHabit;
+  if(first)award('microHabit');
   const nextDaily = { ...state.daily, microHabit: nowDone };
 
 
-  const deltaWins = nowDone ? 1 : -1;
+  const deltaWins = first ? 1 : 0;
   const nextWins = Math.max(0, state.stats.totalWins + deltaWins);
-  const nextFocus = Math.min(100, Math.max(10, state.stats.axes.focus + (nowDone ? 3 : -3)));
+  const nextFocus = Math.min(100, Math.max(10, state.stats.axes.focus + (first ? 3 : 0)));
 
   state = {
     ...state,
@@ -235,6 +252,7 @@ export function toggleMicroHabit() {
 
 export function recordGameWin({ axis, solvedFirstTry = true, markBrainSpark = true }) {
   recordAttempt();
+  award(markBrainSpark ? "brainSpark" : null);
   const nextDaily = markBrainSpark ? { ...state.daily, brainSpark: true } : { ...state.daily };
 
 
@@ -270,6 +288,7 @@ export function recordGameWin({ axis, solvedFirstTry = true, markBrainSpark = tr
 
 export function recordScrollBreakerWin({ trigger = 'autopilot', minutes = 15 }) {
   getState();
+  award('scrollBreaker');
   const nextDaily = { ...state.daily, scrollBreaker: true };
 
 
@@ -311,6 +330,3 @@ export function getEffectiveLevel() {
   return Math.round(state.flowLevel);
 }
 
-export function getUnlockedGardenItems() {
-  return GARDEN_ITEMS.filter((item) => state.stats.totalWins >= item.unlocksAt);
-}

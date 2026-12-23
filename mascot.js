@@ -26,13 +26,17 @@ const portraits = {
   rime: '<path fill="#91dce6" d="M7 8L23 19Q32 16 41 19L57 8L54 31Q64 60 32 60Q0 60 10 31Z"/><path fill="#f7ffff" d="M5 5L32 23L59 5L51 30Q59 48 32 57Q5 48 13 30Z"/><path fill="#ffb844" d="M26 46H38L32 54Z"/>'
 };
 function companion(id,size){
-  const eye=id==='rime'?'#ffcc50':'#c1fff3';
-  return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">${portraits[id]}
-  <rect x="14" y="26" width="36" height="22" rx="11" fill="#122736"/>
-  ${[24,40].map(x=>`<circle cx="${x}" cy="36" r="${id==='rime'?6:4}" fill="${eye}"/><circle cx="${x}" cy="36" r="2.3" fill="#102332"/><circle cx="${x-1}" cy="34" r="1.2" fill="white"/>`).join('')}
-  <path d="M29 42Q32 45 35 42" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/></svg>`;
+ const face={
+  kite:'<ellipse cx="32" cy="39" rx="12" ry="15" fill="#562245"/><path d="M23 37Q27 31 30 37M34 37Q38 31 41 37" fill="none" stroke="#fff5cf" stroke-width="2.5"/><path d="M28 42Q32 49 36 42Z" fill="#ffb067"/>',
+  forge:'<path fill="#482634" d="M12 27H52L47 45H17Z"/><path stroke="#ffe68a" stroke-width="4" d="M18 34L29 37M46 34L35 37"/><path d="M23 51L26 45H38L41 51Z" fill="#412536"/><path stroke="#ff9852" d="M29 46V51M35 46V51"/>',
+  veil:'<path d="M15 36Q32 10 49 36Q32 57 15 36" fill="#4c2678"/><circle cx="32" cy="35" r="9" fill="#ffd6ff"/><circle cx="32" cy="35" r="6" fill="#6e2b9e"/><path d="M35 22L36 29L43 31L36 32L35 38L33 32L28 31L33 29Z" fill="white"/>',
+  dusk:'<path d="M8 30L32 42L56 30L45 45L32 54L19 45Z" fill="#e6ffef"/><path fill="#102c49" d="M14 26L29 33L24 36ZM50 26L35 33L40 36ZM26 41H38L32 47Z"/><path stroke="#93fff0" stroke-width="2" d="M8 36L16 38M56 36L48 38"/>',
+  crag:'<path fill="#34452d" d="M13 30L29 34L25 40L16 38ZM51 30L35 34L39 40L48 38Z"/><path stroke="#ffdf76" stroke-width="3" d="M20 35H25M39 35H44"/><path d="M26 47H37L40 44" stroke="#354630" stroke-width="3" fill="none"/>',
+  pixel:'<circle cx="14" cy="24" r="7" fill="#ef7d87"/><circle cx="50" cy="24" r="7" fill="#ef7d87"/><ellipse cx="32" cy="44" rx="12" ry="8" fill="#ffeed4"/><path fill="#452546" d="M20 30H26V37H20ZM38 30H44V37H38ZM28 40H36L32 45Z"/><path stroke="#733650" d="M17 41L5 37M47 41L59 37M17 44L5 46M47 44L59 46"/>',
+  rime:'<path fill="#248f99" d="M8 25Q19 13 32 26Q45 13 56 25Q55 47 32 49Q9 47 8 25"/>'+[21,43].map(x=>`<circle cx="${x}" cy="33" r="9" fill="#ffe188"/><circle cx="${x}" cy="33" r="6" fill="#142c42"/><circle cx="${x-2}" cy="30" r="2" fill="white"/>`).join('')+'<path d="M27 42H37L32 49" fill="#ff9834"/>'
+ };
+ return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true">${portraits[id]}${face[id]}</svg>`;
 }
-
 const LINES={
  win:['Nice work. You solved it!', 'That’s one more win for your world.', 'You found the pattern!'],
  miss:['Take another look.', 'No rush. Try a different answer.'],
@@ -58,7 +62,7 @@ export function getActiveHero() {
 export function renderHeroSvg(heroId = null, mood = 'happy', size = 60) {
   const id = heroId || getState().heroId || 'doom';
 
-  if(Object.hasOwn(portraits,id))return companion(id,size);
+  if(Object.prototype.hasOwnProperty.call(portraits,id))return companion(id,size);
   if(id==='neutral')return `<svg width="${size}" height="${size}" viewBox="0 0 64 64"><path d="M32 56V33Q5 36 6 9Q34 8 32 33Q32 7 58 6Q60 34 32 33" fill="#65c895" stroke="#33866c" stroke-width="3"/><ellipse cx="32" cy="56" rx="20" ry="4" fill="#33866c" opacity=".3"/><rect x="14" y="30" width="36" height="26" rx="12" fill="#ffbd77"/><path d="M24 40v3m16-3v3m-12 3q4 5 8 0" stroke="#493124" stroke-width="2.6" stroke-linecap="round" fill="none"/></svg>`;
   if (id === 'thor') {
     const eyeGlow = mood === 'cheering' ? '#7DD3FC' : '#38BDF8';

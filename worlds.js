@@ -1,4 +1,4 @@
-import {getState,setHero,GARDEN_ITEMS,countTasks} from './state.js';
+import {getState,setHero,targets} from './state.js';
 import {playTap} from './sound.js';
 
 // Palettes: zenith, horizon, ridge, forest, foreground, water, highlight.
@@ -17,16 +17,18 @@ const worlds={
  cap:['Shield','Guardian Harbor','526fab ffc18f 988da0 40597a 1c3351 4b92ab ffce6a','Coastal fort|Path lights|Watchtower|Signal flag|Harbor lights|West lookout|Guiding stars|Shield beacon|North star','Harbor flag|Compass|Gold medal'],
  nori:['Nori','Starlight Sanctuary','201e58 bb84cf 6654a1 3e386e 211d48 7559ad 9af6ff','Moon station|Star buds|Satellite|Orbit lamp|Moon flowers|Ringed planet|Meteor trail|Cosmic gateway|Binary star','Comet|Nova|Tiny moon']
 };
-export const levels=GARDEN_ITEMS.map(x=>x.unlocksAt);
+
 export function world(s=getState()){
- const id=Object.hasOwn(worlds,s.heroId)?s.heroId:'neutral';
+ const id=Object.prototype.hasOwnProperty.call(worlds,s.heroId)?s.heroId:'neutral';
  const [label,name,p,n,t]=worlds[id];
  const items=n.split('|'), tasks=t.split('|');
- const stage=levels.filter(x=>x<=s.stats.totalWins).length;
- return {id,label,name,colors:p.split(' ').map(x=>'#'+x),items,tasks,stage};
+ const levels=targets(id),points=s.points[id]||0;
+ const stage=levels.filter(x=>x<=points).length;
+ const charms=['scrollBreaker','brainSpark','microHabit'].map(key=>s.daily.owners?.[key]===id);
+ return {id,label,name,colors:p.split(' ').map(x=>'#'+x),items,tasks,stage,levels,points,charms};
 }
 export function reward(s,key){
- return world(s).tasks[['scrollBreaker','brainSpark','microHabit'].indexOf(key)];
+ return world({...s,heroId:s.daily.owners?.[key]||s.heroId}).tasks[['scrollBreaker','brainSpark','microHabit'].indexOf(key)];
 }
 const repeat=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
 function landscape(s,w){
@@ -80,8 +82,8 @@ function landscape(s,w){
   cap:[at(-5,11,flag,.42),path('M-9 10L-4-4L9-10L4 4Z',light),path('M-9-12H9L0 3Z','#fc8878')+circle(0,5,7,light)],
   nori:[path('M-9 0L11-12L0 8Z',light)+circle(-6,5,6,'white'),star(-5,1,1)+star(7,-3,.65),circle(0,0,11,light)+circle(5,-4,9,near)]
  }[type];
- const today=[s.daily.scrollBreaker,s.daily.brainSpark,s.daily.microHabit];
- return `<svg viewBox="0 0 800 290" class="scene" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${name}, ${stage} of 9 milestones, ${countTasks(s.daily)} of 3 daily charms">
+ const today=w.charms;
+ return `<svg viewBox="0 0 800 290" class="scene" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${name}, ${stage} of 9 milestones, ${today.filter(Boolean).length} of 3 daily charms">
  <defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset="1" stop-color="${haze}"/></linearGradient><linearGradient id="pool" x2="0" y2="1"><stop stop-color="${haze}"/><stop offset="1" stop-color="${lake}"/></linearGradient></defs>
  <rect width="800" height="200" fill="url(#sky)"/>
  ${circle(618,74,66,light,.12)+circle(618,74,49,light,.19)+circle(618,74,35,light)}
@@ -101,11 +103,11 @@ function landscape(s,w){
  <g class="twinkle">${repeat(14,i=>circle(46+i*109%718,162+i*29%116,1+i%3,light,.85))}</g></svg>`;
 }
 export function worldPanel(s){
- const w=world(s);
- return `<section class="world-card"><div class="world-title"><div><div class="kicker">Your world · ${s.stats.totalWins} ${s.stats.totalWins===1?'win':'wins'}</div><h2>${w.name}</h2></div><strong>${w.stage} / 9</strong></div>
+ const w=world(s),levels=w.levels;
+ return `<section class="world-card"><div class="world-title"><div><div class="kicker">Your world · ${w.points} ${w.points===1?'point':'points'}</div><h2>${w.name}</h2></div><strong>${w.stage} / 9</strong></div>
  ${landscape(s,w)}
- <div class="tabs" role="group" aria-label="Choose your world">${Object.entries(worlds).map(([key,[label]])=>`<button data-world="${key}" aria-pressed="${w.id===key}">${label}</button>`).join('')}</div>
- <div class="unlockline"><span>${w.stage===9?'All landmarks unlocked':`Next: ${w.items[w.stage]} · ${levels[w.stage]-s.stats.totalWins} ${levels[w.stage]-s.stats.totalWins===1?'win':'wins'} left`}</span><progress max="${levels[w.stage]||40}" value="${Math.min(s.stats.totalWins,40)}"></progress></div></section>`;
+ <div class="tabs" role="group" aria-label="Choose your world">${Object.entries(worlds).map(([key,[label]])=>`<button data-world="${key}" aria-pressed="${w.id===key}">${label}<small>${s.points[key]||0} pts</small></button>`).join('')}</div>
+ <div class="unlockline"><span>${w.stage===9?'All landmarks unlocked':`Next: ${w.items[w.stage]} · ${levels[w.stage]-w.points} ${levels[w.stage]-w.points===1?'point':'points'} left`}</span><progress max="${levels[w.stage]||levels[8]}" value="${Math.min(w.points,levels[8])}"></progress></div></section>`;
 }
 export function wireWorld(root,refresh){
  root.querySelectorAll('[data-world]').forEach(btn=>btn.onclick=()=>{

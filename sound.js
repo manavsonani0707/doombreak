@@ -2,6 +2,13 @@ import { getState, countTasks } from './state.js';
 
 // Small instrument models. Each partial has its own pitch, weight and decay.
 const voices = {
+  wing:[[1,1,.86],[2,.22,.38],[3,.09,.32]],
+  anvil:[[1,.63,1],[2.76,.45,.86],[4.07,.21,.43],[5.51,.16,.48]],
+  ghost:[[1,.7,1],[1.012,.5,.8],[1.50,.28,.9]],
+  water:[[1,1,.74],[2,.22,.37]],
+  rock:[[1,1,.9],[1.43,.52,.49],[2.81,.34,.4]],
+  arcade:[[1,.8,1],[3,.27,.89],[5,.16,.8],[7,.1,.6]],
+  owl:[[1,.96,1],[2,.12,.74],[3,.04,.48]],
   wood: [[1,1,1],[2.73,.34,.52],[5.1,.12,.24]],
   string: [[1,1,1],[2.003,.4,.68],[3.01,.24,.4],[4.02,.1,.3]],
   bell: [[1,1,1],[2.01,.21,.75],[2.72,.23,.47],[4.08,.13,.27]],
@@ -11,13 +18,13 @@ const voices = {
 };
 // Instrument, root frequency and notes [semitones, onset, duration, strength].
 const characters = {
-  kite:['string',415,[[0,0,.24],[7,.07,.19],[14,.18,.32,.7],[12,.29,.3,.6]]],
-  forge:['bronze',220,[[12,0,.19],[7,.11,.26],[0,.26,.51]]],
-  veil:['air',466,[[0,0,.51],[3,.11,.56],[10,.27,.53,.7]]],
-  dusk:['wood',330,[[7,0,.15],[3,.12,.22],[0,.23,.33]]],
-  crag:['drum',110,[[0,0,.32],[7,.18,.23],[0,.31,.57]]],
-  pixel:['bell',587,[[0,0,.13],[12,.065,.12],[7,.133,.16],[16,.22,.22,.48]]],
-  rime:['air',523,[[7,0,.47],[0,.22,.64],[4,.43,.58,.6]]],
+  kite:['wing',415,[[0,0,.24],[7,.07,.19],[14,.18,.32,.7],[12,.29,.3,.6]]],
+  forge:['anvil',220,[[12,0,.19],[7,.11,.26],[0,.26,.51]]],
+  veil:['ghost',466,[[0,0,.51],[3,.11,.56],[10,.27,.53,.7]]],
+  dusk:['water',330,[[7,0,.15],[3,.12,.22],[0,.23,.33]]],
+  crag:['rock',110,[[0,0,.32],[7,.18,.23],[0,.31,.57]]],
+  pixel:['arcade',587,[[0,0,.13],[12,.065,.12],[7,.133,.16],[16,.22,.22,.48]]],
+  rime:['owl',355,[[0,0,.53],[3,.42,.31],[0,.62,.59]]],
   neutral:['wood',523,[[0,0,.21],[7,.103,.25,.8],[12,.24,.34,.6]]],
   doom:['bronze',147,[[0,0,.67],[7,.153,.53,.72]]],
   thor:['drum',131,[[0,0,.4],[0,.108,.26,.45],[12,.21,.45,.85]]],
@@ -46,7 +53,7 @@ function render([instrument,root,notes]) {
   const length = Math.ceil(rate*Math.max(...notes.map(([,start,d])=>start+d)));
   const buffer = ctx.createBuffer(1,length,rate);
   const samples = buffer.getChannelData(0);
-  const soft = instrument==='air';
+  const soft = ['air','owl','ghost'].includes(instrument);
   const drum = instrument==='drum';
   let noise = 0;
   for (const [pitch,offset,duration,weight=1] of notes) {
@@ -56,9 +63,20 @@ function render([instrument,root,notes]) {
     for(let i=0; i<duration*rate && start+i<length; i++){
       const t=i/rate;
       // A drum skin drops in pitch just after a strike.
-      const phase=2*Math.PI*hz*(t+(drum ? .014*(1-Math.exp(-65*t)):0));
+      let clock=t;
+      switch(instrument){
+        case 'wing':clock+=.0009*Math.sin(96*t);break;
+        case 'ghost':clock+=.19*t*t;break;
+        case 'owl':clock+=.003*Math.sin(17*t);break;
+        case 'water':clock+=.55*t*t/duration;break;
+        case 'drum':clock+=.014*(1-Math.exp(-65*t));break;
+        case 'rock':clock+=.045*(1-Math.exp(-28*t));break;
+      }
+      const phase=2*Math.PI*hz*clock;
       noise=.82*noise+.18*(Math.random()*2-1);
       let value=noise*(soft ? .24:drum ? .8:.36)*Math.exp(-t*(soft?4:drum?12:145));
+      if(instrument==='rock')value+=noise*Math.exp(-9*t)*1.7;
+      if(instrument==='anvil')value+=noise*Math.exp(-80*t)*1.9;
       for(const [ratio,level,decay] of voices[instrument]){
         value+=level*Math.sin(phase*ratio)*Math.exp(-5*t/(duration*decay));
       }
@@ -81,7 +99,7 @@ function play(key,score,group='effect') {
   const Audio = window.AudioContext || window.webkitAudioContext;
   if(!Audio) return;
   try {
-    ctx ??= new Audio();
+    if(!ctx)ctx=new Audio();
     if(ctx.state!=='running') ctx.resume().catch(()=>{});
     if(!buffers.has(key)) buffers.set(key,render(score));
     for(const old of playing) if(old.group===group) fadeOut(old);
