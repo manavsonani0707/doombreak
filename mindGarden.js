@@ -1,3 +1,4 @@
+import {duration} from './clock.js';
 import {getState,todayKey,relativeDay,countTasks} from './state.js';
 import {worldPanel,wireWorld,world} from './worlds.js';
 function renderRadarSvg(axes) {
@@ -77,8 +78,8 @@ export function renderMindGarden(root,{chat}){
     <strong>Last 7 days</strong><p>${week.reduce((a,b)=>a+b,0)} of 21 targets · ${week.filter(n=>n===3).length} full days</p>
    </section>
    <section class="card"><h2 class="section-title">Practice stats</h2>
-    <div class="numbers"><div><b>${stats.gamesPlayed}</b>Puzzles solved</div><div><b>${stats.scrollCravingsBeat}</b>Resets</div><div><b>${stats.minutesReclaimed}m</b>Est. time saved</div></div>
-    <p class="small muted">Each completed reset counts as an estimated 15 minutes away from the feed. These scores reflect game practice, not an IQ assessment.</p>
+    <div class="numbers"><div><b>${stats.gamesPlayed}</b>Puzzles solved</div><div><b>${stats.scrollCravingsBeat}</b>Resets</div><div><b data-visible-time aria-live="off">…</b>Time in app today</div></div>
+    <p class="small muted">Includes scrolling and idle time while this app is in focus. Other apps are never tracked.</p><p>Completed reset time · ${duration((stats.resetSeconds||0)*1000)}</p>
     ${renderRadarSvg(stats.axes)}
     <button class="pill-btn" id="tip">Get a tip from Frosta</button>
    </section>`;

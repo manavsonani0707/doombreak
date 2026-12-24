@@ -222,11 +222,26 @@ function award(task){
 }
 let sessionOnly=false;
 const listeners = new Set();
+// Resolve positions against both current and rolled-over profiles, independent of login order.
+export function devicePlace(season,points){
+ if(!points||account())return null;
+ let place=1;
+ for(const id of ['',...profiles().map(p=>p.id)]){
+  const key=storageKey(id);
+  if(key===STORAGE_KEY)continue;
+  try{
+   const p=JSON.parse(localStorage.getItem(key))?.progression;
+   const rp=p?.season?.id===season?p.season.rankedPoints:p?.past?.find(item=>item.id===season)?.points;
+   if(rp>points)place++;
+  }catch{}
+ }
+ return place;
+}
 function rollDayIfNeeded(current) {
   const today=todayKey();
   const p=current.progression;
   if(p.season.id!==currentSeasonId()){
-    p.past=[{id:p.season.id,points:p.season.rankedPoints,wins:p.season.rankedWins},...p.past].slice(0,120);
+    p.past=[{id:p.season.id,place:devicePlace(p.season.id,p.season.rankedPoints),points:p.season.rankedPoints,wins:p.season.rankedWins},...p.past].slice(0,120);
     p.season=freshSeason();
     saveState(current);
   }
@@ -453,7 +468,7 @@ export function recordGameWin({ axis, solvedFirstTry = true, markBrainSpark = tr
   emit();
 }
 
-export function recordScrollBreakerWin({ trigger = 'autopilot', minutes = 15 }) {
+export function recordScrollBreakerWin({ trigger = 'autopilot', seconds = 0 }) {
   getState();
   award('scrollBreaker');
   const nextDaily = { ...state.daily, scrollBreaker: true };
@@ -469,7 +484,7 @@ export function recordScrollBreakerWin({ trigger = 'autopilot', minutes = 15 }) 
       ...state.stats,
       totalWins: state.stats.totalWins + 1,
       scrollCravingsBeat: state.stats.scrollCravingsBeat + 1,
-      minutesReclaimed: state.stats.minutesReclaimed + minutes,
+      resetSeconds:(state.stats.resetSeconds||0)+Math.max(0,Math.floor(seconds)),
       triggers: {
         ...state.stats.triggers,
         [trigger]: prevTrigger + 1
@@ -511,7 +526,7 @@ export function cleanSave(s,cloud=false) {
   base.progression={owned:purchases(p.owned),xp:p.xp,cleared:p.cleared,coins:n(p.coins),botWins:n(p.botWins),
     season:{id:current.id,xp:n(current.xp),rankedPoints:n(current.rankedPoints),rankedWins:n(current.rankedWins),trophies:Array.isArray(current.trophies)?current.trophies.slice(0,10).map(v=>str(v)):[]},
     cups:map(p.cups,safeId,v=>({date:validDate(v.date)?v.date:'',title:str(v.title)}),1000),
-    past:Array.isArray(p.past)?p.past.filter(v=>season(v?.id)).slice(0,120).map(v=>({id:v.id,points:n(v.points),wins:n(v.wins)})):[]};
+    past:Array.isArray(p.past)?p.past.filter(v=>season(v?.id)).slice(0,120).map(v=>({id:v.id,place:n(v.place)||null,points:n(v.points),wins:n(v.wins)})):[]};
   base.heroId=ids.includes(s.heroId)?s.heroId:'neutral';
   base.points=map(s.points,k=>ids.includes(k),v=>n(v));
   base.played=map(s.played,safeId,v=>n(v),20);
@@ -521,7 +536,7 @@ export function cleanSave(s,cloud=false) {
     owners:map(d.owners,k=>['scrollBreaker','brainSpark','microHabit'].includes(k),v=>ids.includes(v)?v:base.heroId)};
   base.habit=cloud&&s.habit?.id==='custom'?{id:'daily',title:'Choose a personal habit using Swap',sub:'Your custom habit stays on your device'}:
     {id:str(s.habit?.id,20),title:str(s.habit?.title),sub:str(s.habit?.sub)};
-  base.stats={...numbers({gamesPlayed:0,totalWins:0,minutesReclaimed:0,scrollCravingsBeat:0},s.stats),
+  base.stats={...numbers({gamesPlayed:0,totalWins:0,minutesReclaimed:0,resetSeconds:0,scrollCravingsBeat:0},s.stats),
     axes:numbers(base.stats.axes,s.stats.axes),triggers:numbers(base.stats.triggers,cloud?{}:s.stats.triggers)};
   if(['auto','chill','balanced','stretch'].includes(s.difficulty))base.difficulty=s.difficulty;
   if(['auto','light','dark','ocean','cosmic','nature','world'].includes(s.theme))base.theme=s.theme;

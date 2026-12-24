@@ -1,3 +1,4 @@
+import {startClock} from './clock.js';
 import {invite} from './duel.js';
 import {setupProfile} from './profile.js';
 import {startLanguages,changeLanguage} from './locale.js';
@@ -90,7 +91,7 @@ async function notify(reg,test=false){
  });
 }
 $('looks').onclick=()=>{
- show(tr(3),`<p class="small muted">DoomBreak · Release 15</p><label>${tr(13)} <select id="ui-language" translate="no">${Object.entries(interfaceLanguages).map(([id,name])=>`<option value="${id}">${name}</option>`).join('')}</select></label><p class="small muted">Choose your language. Your browser can download an extra language pack for longer text.</p><small>Some text may stay in English without a language pack.</small><p><label><input type="checkbox" id="show-frosta"> ${tr(14)}</label></p><p><label><input type="checkbox" id="calm-motion"> ${tr(15)}</label></p><button class="pill-btn" id="settings-sound">${tr(getState().soundEnabled?5:6)}</button><h3>Theme</h3><div class="looks">${Object.entries(themes).map(([id,label])=>`<button class="choice-btn" data-look="${id}"><i></i>${label}</button>`).join('')}</div><p class="small muted">System follows your device. Match world changes the colors when you switch worlds.</p>
+ show(tr(3),`<p class="small muted">DoomBreak · Release 16</p><label>${tr(13)} <select id="ui-language" translate="no">${Object.entries(interfaceLanguages).map(([id,name])=>`<option value="${id}">${name}</option>`).join('')}</select></label><p class="small muted">Choose your language. Your browser can download an extra language pack for longer text.</p><small>Some text may stay in English without a language pack.</small><p><label><input type="checkbox" id="show-frosta"> ${tr(14)}</label></p><p><label><input type="checkbox" id="calm-motion"> ${tr(15)}</label></p><button class="pill-btn" id="settings-sound">${tr(getState().soundEnabled?5:6)}</button><h3>Theme</h3><div class="looks">${Object.entries(themes).map(([id,label])=>`<button class="choice-btn" data-look="${id}"><i></i>${label}</button>`).join('')}</div><p class="small muted">System follows your device. Match world changes the colors when you switch worlds.</p>
  <h3>Update alerts</h3><p id="alert-status" aria-live="polite" class="small"></p>
  <button id="alerts" class="pill-btn primary">Enable alerts</button>
  <button id="test-alert" class="pill-btn" hidden>Test alert</button>`);
@@ -257,7 +258,7 @@ function rollover(){
 setInterval(rollover,15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollover()});
 window.addEventListener('storage',e=>{if(e.key===LOCAL_USER||e.key===SESSION||e.key===STORAGE_KEY && e.newValue && document.hidden) location.reload()});
-setupProfile({navigate,show});
+setupProfile({navigate,show});startClock();
 startLanguages();
 appearance();const initial=sessionStorageSafeRoute();function startLink(){
  const ticket=invite();

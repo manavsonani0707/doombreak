@@ -106,7 +106,7 @@ export function renderToday(root,{navigate,guide}){
       ${key==='microHabit'&&!s.daily.microHabit?'<button class="link" id="swap">Swap</button>':''}</div></div>`).join('')}
     ${s.daily.scrollBreaker?'<button class="link" id="again">Take another reset</button>':''}</section>`}
     ${journeyCard()}
-    <div class="numbers"><div><b>${s.kindStreak}</b><i class="flame" aria-hidden="true"></i> Day streak</div><div><b>${s.best}</b>Best streak</div><div><b>${s.stats.minutesReclaimed}m</b>Est. time saved</div></div>
+    <div class="numbers"><div><b>${s.kindStreak}</b><i class="flame" aria-hidden="true"></i> Day streak</div><div><b>${s.best}</b>Best streak</div><div><b data-visible-time aria-live="off">…</b>Time in app today</div></div>
     <small class="muted">${storageAvailable()?'Manage your save in League · Online.':'Storage unavailable. Progress lasts for this session only.'}</small>`;
     const find=id=>root.querySelector('#'+id);
     const habitName=find('name-microHabit');if(habitName){if(s.habit.id==='custom')habitName.dataset.custom='';habitName.textContent=s.habit.title}

@@ -85,14 +85,21 @@ async function handle(req,action,input,db,ctx) {
     return {ok:true};
   }
   if(action==='me'){
-    const [player,wallet,rooms]=await db.batch([
+    const [player,wallet,rooms,history]=await db.batch([
       sql('SELECT revision,updated FROM players WHERE alias=?',alias),
       sql(`SELECT COALESCE(SUM(coins),0) AS balance, COALESCE(SUM(CASE WHEN season=? THEN rp ELSE 0 END),0) AS rp,
         COALESCE(SUM(cup),0) AS cups FROM awards WHERE player=?`,season,alias),
       sql(`SELECT code,mode,capacity,score,expires FROM entries JOIN rooms ON room=code
-        WHERE player=? AND expires>? AND season=? ORDER BY expires DESC,rooms.rowid DESC LIMIT 20`,alias,now,season)
+        WHERE player=? AND expires>? AND season=? ORDER BY expires DESC,rooms.rowid DESC LIMIT 20`,alias,now,season),
+      sql(`WITH season_scores AS (
+        SELECT player,season,SUM(rp) points,SUM(cup) cups FROM awards
+        GROUP BY season,player HAVING SUM(rp)>0
+      ), standings AS (
+        SELECT *,ROW_NUMBER() OVER(PARTITION BY season ORDER BY points DESC,cups DESC,player) place
+        FROM season_scores
+      ) SELECT season,points,place FROM standings WHERE player=? ORDER BY season DESC LIMIT 120`,alias)
     ]);
-    return {alias,season,...player.results[0],...wallet.results[0],rooms:rooms.results};
+    return {alias,season,...player.results[0],...wallet.results[0],history:history.results,rooms:rooms.results};
   }
   if(action==='load'){
     const p=await sql('SELECT revision,saved FROM players WHERE alias=?',alias).first();

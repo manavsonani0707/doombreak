@@ -55,12 +55,13 @@ export function renderLeague(root,{navigate,view='league',ticket}){
       <h1 translate="no">${season.name}</h1><p>${season.start} – ${season.end}</p>
       <div class="feedback-note"><b>Next season</b><br>Starts ${season.nextStart} at midnight IST</div>
       <p>Every two months your competitive ranks start over at Seed 1. Your journey, trophies, coins and worlds stay with you.</p>
-      <h2>Rank achievements</h2>
+      <button class="pill-btn" id="all-medals">Achievements</button><h2>Rank achievements</h2>
       ${[[1,'First Spark'],[5,'Steady Mind'],[15,'Pattern Keeper'],[30,'Focus Vanguard'],[50,'Skyroot Champion']].map(([goal,title])=>`<div class="bot-row db-split"><strong>${p.season.rankedWins>=goal?'★':'☆'} ${title}</strong><small>${Math.min(p.season.rankedWins,goal)} / ${goal} ranked wins</small></div>`).join('')}
       <h2>Rank divisions</h2>
       ${tiers.map(([name,n])=>`<div class="rank-row">${badge(name+' '+(rank.name.startsWith(name+' ')?rank.name.split(' ')[1]:1),36)}<b>${name}</b>${Array.from({length:n},(_,k)=>`<span class="${rank.name===name+' '+(k+1)?'lit':''}">${k+1}</span>`).join('')}</div>`).join('')}
       <p class="small muted">40 ranked points per division. Your local rank is ${rank.name}.</p>
-      ${s.progression.past.length?`<details><summary>Past local seasons</summary>${s.progression.past.map(it=>`<p>${badge(seasonRank(it.points).name,28)} ${seasonName(it.id)} · ${seasonRank(it.points).name} · ${it.wins} wins</p>`).join('')}</details>`:''}</section>`;
+      ${s.progression.past.length?`<details><summary>Past local seasons</summary>${s.progression.past.map(it=>`<p>${badge(seasonRank(it.points).name,28)} ${seasonName(it.id)} · ${seasonRank(it.points).name} · ${it.wins} wins · ${it.place?"#"+Number(it.place):"—"}</p>`).join('')}</details>`:''}</section>`;
+      q('#all-medals').onclick=()=>{document.getElementById('profile').click();document.querySelector('#sheet [data-entry].medal-link')?.click()};
       return;
     }
     if(page==='trial'){

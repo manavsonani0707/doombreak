@@ -1,3 +1,4 @@
+import {duration,visibleMs} from './clock.js';
 import { renderNoriSvg, pickLine } from './mascot.js';
 import { getState, countTasks, recordScrollBreakerWin } from './state.js';
 import { playTap, playWin } from './sound.js';
@@ -25,7 +26,7 @@ export function openScrollBreaker({ onFinished } = {}) {
 
   let selectedTrigger = 'autopilot';
   let cleanupGame = null;
-  let resetTimer = null;
+  let resetTimer = null, started=0;
 
   function closeModal() {
     if (cleanupGame) {
@@ -66,7 +67,7 @@ export function openScrollBreaker({ onFinished } = {}) {
         </div>
 
         <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:18px;">
-          <button type="button" class="pill-btn primary" id="sb-start">Start 90s Brain Spark</button>
+          <button type="button" class="pill-btn primary" id="sb-start">Start Brain Spark</button>
         </div>
       </div>
     `;
@@ -86,6 +87,7 @@ export function openScrollBreaker({ onFinished } = {}) {
   }
 
   function renderGameStep() {
+    started=visibleMs();
     modalRoot.innerHTML = `
       <div class="modal-card">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
@@ -144,6 +146,7 @@ export function openScrollBreaker({ onFinished } = {}) {
     modalRoot.querySelector('#sb-finish-now').addEventListener('click', finishFlow);
 
     resetTimer = setInterval(() => {
+      if(document.hidden||!document.hasFocus())return;
       secondsLeft -= 1;
       const cd = modalRoot.querySelector('#sb-countdown');
       if (cd) cd.textContent = `Refreshing your eyes... ${Math.max(0, secondsLeft)}s`;
@@ -162,7 +165,8 @@ export function openScrollBreaker({ onFinished } = {}) {
     }
     const day = getState().daily;
     playWin(!day.scrollBreaker && countTasks(day)===2?'complete':'reset');
-    recordScrollBreakerWin({ trigger: selectedTrigger, minutes: 15 });
+    const elapsed=visibleMs()-started;
+    recordScrollBreakerWin({trigger:selectedTrigger,seconds:elapsed/1000});
 
     modalRoot.innerHTML = `
       <div class="modal-card" style="text-align:center;">
@@ -170,7 +174,7 @@ export function openScrollBreaker({ onFinished } = {}) {
         <span class="game-chip chip-sage">Craving Replaced!</span>
         <h2 style="margin:6px 0; font-family:var(--font-display);">Reset complete</h2>
         <p class="small muted" style="line-height:1.5; max-width:380px; margin:8px auto 18px;">
-          You finished your reset. We estimate 15 minutes of scrolling avoided. Take a moment away from the screen.
+          Reset time · ${duration(elapsed)}. Take a moment away from the screen.
         </p>
         <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
           <button type="button" class="pill-btn primary" id="sb-done">Back to Real Life</button>

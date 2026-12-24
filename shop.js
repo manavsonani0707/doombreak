@@ -43,7 +43,7 @@ export function scores(panel,draw){
  const rows=scoreboard().sort((a,b)=>ranked?b.rp-a.rp||b.level-a.level:b.level-a.level||b.wins-a.wins);
  panel.innerHTML=`<section class="card"><div class="db-split"><h1>Scoreboard</h1><button class="pill-btn" id="global">Top 100 · Online</button></div>
  <p class="small muted">${ranked?'This device · Ranked points this season':'This device · Level and total wins'}</p>
- <div class="leaders">${rows.slice(0,100).map((r,i)=>`<div class="bot-row db-split ${r.current?'me':''}"><b>#${i+1} <span translate="no"></span> ${r.current?'· You':''}</b>
+ <div class="leaders">${rows.slice(0,100).map((r,i)=>`<div class="bot-row db-split ${r.current?'me':''}"><b>#${ranked?(r.rp?rows.findIndex(a=>a.rp===r.rp)+1:"—"):i+1} <span translate="no"></span> ${r.current?'· You':''}</b>
  <div>${ranked?badge(seasonRank(r.rp).name,30)+seasonRank(r.rp).name+' · '+r.rp+' RP':'Level '+r.level+' · '+r.wins+' wins'}</div></div>`).join('')}</div>
  ${rows.length<2?'<p>Make another device profile to compare scores here.</p>':''}
  <button class="link" id="player-link">Player menu</button>

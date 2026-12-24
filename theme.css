@@ -1395,3 +1395,22 @@ html:not([lang=en]) .bottom-nav{border-radius:20px}
 .friendly input{width:100%;margin-block:10px;padding:10px;color:var(--ink);background:var(--surface-soft);border:1px solid var(--border);border-radius:10px}
 .friendly .pill-btn{margin:5px 5px 5px 0}
 .leaders .bot-row:first-child{border:1px solid var(--butter)}
+
+#profile{padding:2px}
+.pf-face,.pf-choices svg{display:block;overflow:hidden;border-radius:50%;width:54px;aspect-ratio:1;flex:none}
+.pf-face img,.pf-face svg,#profile .pf-face{display:block;width:100%;height:100%;object-fit:cover}
+.pf-edit{text-align:center}
+.pf-edit #preview-face{width:112px;margin:25px auto;border:3px solid var(--sage);box-shadow:0 0 0 6px var(--sage-soft)}
+.pf-choices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
+.pf-choices button{display:grid;justify-items:center;gap:6px;padding:9px;border-radius:15px;border:2px solid var(--border);background:var(--surface-soft)}
+.pf-choices [aria-pressed=true]{border-color:var(--sage);background:var(--sage-soft)}
+.pf-edit label{position:relative;overflow:hidden;cursor:pointer}
+.pf-edit input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.pf-edit label:focus-within{outline:3px solid var(--sage)}
+.honors .db-split,.honors h3{margin:24px 0 14px}
+.medal{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid var(--border)}
+.medal>div:first-child{background:var(--surface-soft);color:var(--muted);text-align:center;line-height:44px;font-size:24px;border-radius:50%}
+.medal.earned>div:first-child{background:linear-gradient(140deg,#ffefae,#f4a729);color:#70411c;box-shadow:inset 0 0 0 3px #ffdc76}
+.medal small{display:block;color:var(--muted);margin:4px 0}
+.medal progress{height:6px;width:100%;accent-color:var(--sage)}
+

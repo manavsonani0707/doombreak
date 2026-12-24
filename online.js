@@ -108,7 +108,7 @@ export function onlinePanel(panel,openScores=false){
   }
   function home(){
     view(`<div class="db-split"><h1>Online league</h1>${service?'<button class="pill-btn" id="board">Top 100</button>':''}</div>
-    ${!service?'<p>Cloud sign-in is awaiting server setup. Use a device profile or download a backup.</p>':
+    ${!service?'<p>Online rooms and global rankings are unavailable until the server is connected. Use Challenge a friend above to play by link.</p>':
       user?'<div class="db-split"><b>'+esc(user.alias)+'</b><button class="link" id="logout">Sign out</button></div><div id="info"></div>':
       '<p>Play with friends and recover your progress on another device. Create a player to copy your current progress into a separate account.</p>'}
     <details class="local-save" ${service?'':'open'}><summary>Device backup</summary>
@@ -170,6 +170,7 @@ export function onlinePanel(panel,openScores=false){
       <div class="play-tools">${mismatch?'':'<button class="pill-btn" id="save">Back up now</button>'}
       <button class="pill-btn" id="restore">Restore cloud save</button></div>
       <p class="small muted">Back up a completed day for 25 online coins. These coins and online rank stay separate from offline Glow and rank.</p>
+      ${data.history?.length?`<details><summary>Online season positions</summary>${data.history.map(r=>`<p>${esc(r.season)} · ${seasonName(r.season)} · #${Number(r.place)} · ${Number(r.points)} RP</p>`).join('')}</details>`:''}
       <h2>Play with friends</h2><p>Share a room code. Everyone answers the same seven questions before the deadline. Highest positive score wins a cup. Ties share the win.</p>
       <div class="play-tools"><select id="size" aria-label="Room size"><option value="2">2 players</option><option value="4">4 players</option></select>
       <select id="kind" aria-label="Match mode"><option value="normal">Normal</option><option value="ranked">Ranked</option></select><button class="pill-btn primary" id="create">Create room</button></div>

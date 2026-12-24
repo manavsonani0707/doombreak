@@ -62,7 +62,7 @@ export function reply(input,s=getState()){
  world:`${w.label} has ${w.points} points in ${w.name}. ${w.stage} of ${w.items.length} upgrades unlocked. ${left>0?'Next up: '+w.items[w.stage]+' in '+left+' more points.':'All upgrades are yours!'} Finish activities with this companion to earn points. Each companion keeps a separate total.`,
  hero:`You’re with ${w.label}. Pick another companion on Today, then open My world to see their island and progress. Your daily tasks and streak stay shared.`,
  habit:(remaining.length?'Still to do: '+remaining.join(', ')+'. ':'All three done today! ')+tip(s),
- stats:`You have ${s.stats.totalWins} total wins and ${s.stats.gamesPlayed} games played. See My world for your calendar. Time saved is an estimate, not phone tracking.`,
+ stats:`You have ${s.stats.totalWins} total wins and ${s.stats.gamesPlayed} games played. See My world for your calendar. Time in app counts foreground time, including browsing and idle time. I cannot see other apps.`,
  theme:'Open Settings and choose Theme. Try Light, Dark or Match world to follow your companion.',
  privacy:'Progress stays in this browser. Use the same browser and device each time. Deleting site data can erase progress. Chat lasts until reload. Reports are shared only when you send them.',
  feedback:'Below the main content, pick a half or full star or tap Write to Manav. Review the email draft and press Send in your mail app.',
