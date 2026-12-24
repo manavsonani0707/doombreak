@@ -1,5 +1,5 @@
 import {getActiveHero,renderHeroSvg,SQUAD_HEROES} from "./mascot.js";
-import {getState,setPreferences,HABIT_PRESETS,setCustomHabit,toggleMicroHabit,countTasks,storageAvailable} from './state.js';
+import {getState,getProgression,setPreferences,HABIT_PRESETS,setCustomHabit,toggleMicroHabit,countTasks,storageAvailable} from './state.js';
 import {playTap,playWin} from './sound.js';
 import {openScrollBreaker} from './scrollBreaker.js';
 import {wireWorld,reward} from './worlds.js';
@@ -75,7 +75,7 @@ function openHabitModal(onSaved) {
 
 export function renderToday(root,{navigate,guide}){
   function render(){
-    const s=getState(), n=countTasks(s.daily);
+    const s=getState(), n=countTasks(s.daily), progression=getProgression();
     const rows=[
       ['scrollBreaker','Break a scroll urge','Finish a puzzle and a short pause','Start reset'],
       ['brainSpark','Solve one puzzle','A reset puzzle counts too','Play'],
@@ -94,28 +94,36 @@ export function renderToday(root,{navigate,guide}){
       </div>
     </section>
     <section class="card tasks">
-    <div class="section-header"><h1 class="section-title">Today’s targets</h1><b>${n} / 3</b></div>
-    <p class="small muted">${s.history[s.daily.date]===3?'Streak day secured. Undoing a habit won’t remove it.':'Each target adds a charm to the scene. Complete all three for a streak day.'}</p>
+    ${s.history[s.daily.date]===3?`<div class="section-header"><h1 class="section-title">Today complete</h1><b>3 / 3 ✓</b></div><p class="small muted">You finished all three targets. Your streak day is saved, and a fresh set will appear tomorrow.</p><div class="feedback-note" role="status">Nice work. You can keep exploring games, or take a proper break.</div>`:`<div class="section-header"><h1 class="section-title">Today’s targets</h1><b>${n} / 3</b></div>
+    <p class="small muted">Each target adds a charm to the scene. Complete all three for a streak day.</p>
     ${rows.map(([key,label,desc,action])=>`<div class="mission ${s.daily[key]?'done':''}">
       <span class="tick" aria-hidden="true">${s.daily[key]?'✓':''}</span><div><strong id="name-${key}">${label}</strong>
       <span class="small muted">${s.daily.owners?.[key]?'Earned: '+reward(s,key):desc+' · '+reward(s,key)}</span></div>
       <div class="row-actions">${s.daily[key] && key!=='microHabit'?'':`<button class="pill-btn ${key==='scrollBreaker'?'primary':''}" id="do-${key}">${s.daily[key]?'Undo':action}</button>`}
       ${key==='microHabit'&&!s.daily.microHabit?'<button class="link" id="swap">Swap</button>':''}</div></div>`).join('')}
-    ${s.daily.scrollBreaker?'<button class="link" id="again">Take another reset</button>':''}
+    ${s.daily.scrollBreaker?'<button class="link" id="again">Take another reset</button>':''}`}
+    </section>
+    <section class="card-soft" aria-label="Player progress">
+      <div class="section-header"><div><div class="kicker">Your journey</div><h2 class="section-title">Level ${progression.level} / ${progression.maxLevel}</h2></div><span class="game-chip chip-sage">${progression.name}</span></div>
+      <p class="small muted">Earn points by completing targets and games. Each level takes 100 journey points. The five leagues each have five divisions.</p>
+      <progress max="100" value="${progression.level===500?100:progression.xp%100}" aria-label="Progress to the next level"></progress>
+      <div class="small muted">${progression.level===500?'Maximum level reached.':`${progression.nextLevelXp} points to level ${progression.level+1}.`} · ${progression.rank.boss?'Milestone level':''}</div>
+      <div class="row-actions" style="margin-top:10px"><span class="pill-btn">${progression.coins} Glow coins</span><span class="pill-btn">${progression.season.xp} season points</span></div>
+      <p class="small muted">Season points reset every two months. Your level and Glow coins stay in this browser.</p>
     </section>
     <div class="numbers"><div><b>${s.kindStreak}</b><i class="flame" aria-hidden="true"></i> Day streak</div><div><b>${s.best}</b>Best streak</div><div><b>${s.stats.minutesReclaimed}m</b>Est. time saved</div></div>
     <small class="muted">${storageAvailable()?'Progress stays in this browser.':'Storage unavailable. Progress lasts for this session only.'}</small>`;
     const find=id=>root.querySelector('#'+id);
-    find('name-microHabit').textContent=s.habit.title;
+    const habitName=find('name-microHabit');if(habitName)habitName.textContent=s.habit.title;
     if(s.tutorial){
       find('tour').onclick=guide;
       find('skip').onclick=()=>{setPreferences({tutorial:false});render()};
     }
     wireWorld(root,render);
     find('listen').onclick=()=>{if(getState().soundEnabled)playTap('hero',getActiveHero().id);else document.getElementById('sound-toggle').focus()};
-    (find('again')||find('do-scrollBreaker')).onclick=()=>openScrollBreaker({onFinished:render});
+    const resetButton=find('again')||find('do-scrollBreaker');if(resetButton)resetButton.onclick=()=>openScrollBreaker({onFinished:render});
     if(find('do-brainSpark')) find('do-brainSpark').onclick=()=>navigate('gym');
-    find('do-microHabit').onclick=()=>{if(toggleMicroHabit())playWin(countTasks(getState().daily)===3?'complete':'habit');else playTap();render()};
+    const habitButton=find('do-microHabit');if(habitButton)habitButton.onclick=()=>{if(toggleMicroHabit())playWin(countTasks(getState().daily)===3?'complete':'habit');else playTap();render()};
     if(find('swap')) find('swap').onclick=()=>openHabitModal(render);
   }
   render();

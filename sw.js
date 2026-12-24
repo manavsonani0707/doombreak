@@ -1,7 +1,7 @@
 // Cache only the game under this Pages path. Other sites share the origin.
 const base = self.registration.scope;
 const prefix = 'doombreak-shell-';
-const cacheName = prefix + '12'; // Increment for every release.
+const cacheName = prefix + '13'; // Increment for every release.
 const files = [
   'index.html','theme.css','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png',
   'app.js','arcade.js','knowledge.js','extraGames.js','interface.js','frosta.js','languages.js','ai.js','brainGym.js','echoGrid.js','logicFlip.js','mascot.js','mindGarden.js',

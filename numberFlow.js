@@ -66,9 +66,11 @@ export function mountNumberFlow(container, { onComplete, markBrainSpark = true }
       <div class="arena-top">
         <div>
           <span class="game-chip chip-coral">Number Flow</span>
-          <div class="small muted">Estimate calmly—which expression is larger?</div>
+          <div class="small muted">Choose the expression with the larger answer.</div>
         </div>
+        <button type="button" class="pill-btn" id="nf-hint-btn">Show hint</button>
       </div>
+      <div class="feedback-note" id="nf-hint" hidden>Work out both expressions one step at a time. Multiply first, then compare the two answers.</div>
 
       <div class="choice-stack" style="margin-top:18px;">
         <button type="button" class="choice-btn" data-side="A" style="text-align:center; font-size:1.25rem; font-family:var(--font-display);">${puz.eqA}</button>
@@ -112,6 +114,7 @@ export function mountNumberFlow(container, { onComplete, markBrainSpark = true }
         }
       });
     });
+    container.querySelector('#nf-hint-btn').onclick=()=>{container.querySelector('#nf-hint').hidden=false;playTap('hint')};
     return;
   }
 
@@ -131,6 +134,9 @@ export function mountNumberFlow(container, { onComplete, markBrainSpark = true }
         </div>
         <span class="pill-btn">${pairsFound} / 2 pairs</span>
       </div>
+      <p class="small muted">Tap two numbers. Keep a pair if they add up to ${puz.target}; otherwise try another pair.</p>
+      <button type="button" class="pill-btn" id="nf-hint-btn">Show hint</button>
+      <div class="feedback-note" id="nf-hint" hidden>For each number, think: ${puz.target} minus this number. Look for that answer among the other bubbles.</div>
 
       <div class="bubble-grid">
         ${puz.bubbles
@@ -208,6 +214,7 @@ export function mountNumberFlow(container, { onComplete, markBrainSpark = true }
         }
       });
     });
+    container.querySelector('#nf-hint-btn').onclick=()=>{container.querySelector('#nf-hint').hidden=false;playTap('hint')};
   }
 
   render();

@@ -1,5 +1,5 @@
 import { getEffectiveLevel, recordGameWin } from './state.js';
-import { playGentleNudge, playTile, playWin } from './sound.js';
+import { playGentleNudge, playTap, playTile, playWin } from './sound.js';
 import { pickLine } from './mascot.js';
 
 export function mountEchoGrid(container, { onComplete, markBrainSpark = true } = {}) {
@@ -38,8 +38,10 @@ export function mountEchoGrid(container, { onComplete, markBrainSpark = true } =
               : 'Watch the calm glow, then tap the tiles in the same order'
           }</div>
         </div>
-        <button type="button" class="pill-btn" id="eg-replay">Replay</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="pill-btn" id="eg-replay">Replay</button><button type="button" class="pill-btn" id="eg-hint-btn">Show hint</button></div>
       </div>
+
+      <div id="eg-hint" class="feedback-note" hidden>${reverseMode?'Watch the full pattern, then tap the same tiles in reverse order.':'Watch each glowing tile, then tap the tiles in the same order.'} Use Replay if you want to see it again.</div>
 
       <div id="eg-status" class="small" style="text-align:center; font-weight:700; color:var(--sage-deep);">${statusText}</div>
 
@@ -53,6 +55,10 @@ export function mountEchoGrid(container, { onComplete, markBrainSpark = true } =
     container.querySelector('#eg-replay').addEventListener('click', () => {
       if (phase === 'won') return;
       playSequence();
+    });
+    container.querySelector('#eg-hint-btn').addEventListener('click', () => {
+      container.querySelector('#eg-hint').hidden = false;
+      playTap('hint');
     });
 
     container.querySelectorAll('.echo-tile').forEach((tile) => {

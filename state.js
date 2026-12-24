@@ -31,6 +31,22 @@ export function countTasks(day) {
   return [day.scrollBreaker,day.brainSpark,day.microHabit].filter(Boolean).length;
 }
 
+const LEAGUES=['Seed','Trail','Grove','Canopy','Skyroot'];
+const ROMAN=['I','II','III','IV','V'];
+export function rankForLevel(level){
+  const safe=Math.max(1,Math.min(500,Math.floor(level)||1));
+  const league=Math.min(4,Math.floor((safe-1)/100));
+  const division=Math.min(4,Math.floor(((safe-1)%100)/20));
+  return {name:`${LEAGUES[league]} ${ROMAN[division]}`,league:LEAGUES[league],division:ROMAN[division],boss:safe%5===0,level:safe};
+}
+function currentSeasonId(date=new Date()){
+  const startMonth=Math.floor(date.getMonth()/2)*2;
+  return `${date.getFullYear()}-${String(startMonth+1).padStart(2,'0')}`;
+}
+function freshSeason(date=new Date()){
+  return {id:currentSeasonId(date),xp:0,coins:0,trophies:0};
+}
+
 // Only verified three-target dates count. Older activeDays tracked visits.
 export function streaks(history, today) {
   let best=0, run=0, last=null;
@@ -80,6 +96,7 @@ function createInitialState() {
         focus: 18
       }
     },
+    progression:{xp:0,coins:0,season:freshSeason()},
     seenLogicIds: []
   };
 }
@@ -111,6 +128,19 @@ function loadRawState() {
 }
 
 let state = loadRawState();
+let hadStoredProgression=false;
+try{hadStoredProgression=!!JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}').progression}catch{}
+state.progression={xp:0,coins:0,season:freshSeason(),...(state.progression||{})};
+state.progression.season={...freshSeason(),...(state.progression.season||{})};
+// Give existing local saves a one-time progression based on their recorded work.
+if(!hadStoredProgression){
+  const recordedTasks=Object.values(state.history||{}).reduce((sum,n)=>sum+(Number(n)||0),0);
+  const completedDays=Object.values(state.history||{}).filter(n=>Number(n)===3).length;
+  state.progression.xp=recordedTasks*12+completedDays*10+(state.stats.gamesPlayed||0)*2;
+  state.progression.coins=recordedTasks*5+(state.stats.gamesPlayed||0);
+}
+if(state.progression.season.id!==currentSeasonId())state.progression.season=freshSeason();
+if(state.history[state.daily.date]===3)state.daily.completionBonus=true;
 // Old saves only recorded a shared total. Assign it once, without copying it.
 if(!state.points){
   state.points={[state.heroId]:state.stats.totalWins};
@@ -123,6 +153,11 @@ for(const task of ['scrollBreaker','brainSpark','microHabit']){
 function award(task){
   const id=state.heroId;
   state.points[id]=(state.points[id]||0)+1;
+  const xp=task?12:2, coins=task?5:1;
+  state.progression.xp=(state.progression.xp||0)+xp;
+  state.progression.coins=(state.progression.coins||0)+coins;
+  state.progression.season.xp+=xp;
+  state.progression.season.coins+=coins;
   if(task){
     const owners=state.daily.owners || (state.daily.owners={});
     if(!owners[task])owners[task]=id;
@@ -132,9 +167,10 @@ let sessionOnly=false;
 const listeners = new Set();
 function rollDayIfNeeded(current) {
   const today=todayKey();
+  if(current.progression?.season?.id!==currentSeasonId())current.progression.season=freshSeason();
   if(current.daily.date!==today){
     sync(current);
-    current.daily={date:today, scrollBreaker:false,brainSpark:false,microHabit:false};
+    current.daily={date:today, scrollBreaker:false,brainSpark:false,microHabit:false,completionBonus:false};
     current.lastActiveDate=today;
     current.rating.pending=false;
     sync(current);
@@ -183,6 +219,11 @@ function emit() {
   rollDayIfNeeded(state);
   const wasDone=state.history[state.daily.date]===3;
   sync(state);
+  if(countTasks(state.daily)===3&&!state.daily.completionBonus){
+    state.daily.completionBonus=true;
+    state.progression.xp+=10;state.progression.coins+=10;
+    state.progression.season.xp+=10;state.progression.season.coins+=10;
+  }
   if(!wasDone && state.kindStreak && countTasks(state.daily)===3 && !state.newPlayer && !state.rating.value && !state.rating.dismissed && state.rating.last!==state.daily.date) state.rating.pending=true;
   saveState(state);
   listeners.forEach((fn) => fn(state));
@@ -191,6 +232,13 @@ function emit() {
 export function getState() {
   state = rollDayIfNeeded(state);
   return state;
+}
+
+export function getProgression(){
+  const s=getState(),xp=Math.max(0,Number(s.progression.xp)||0);
+  const level=Math.min(500,Math.floor(xp/100)+1);
+  const rank=rankForLevel(level);
+  return {xp,coins:s.progression.coins||0,level,maxLevel:500,rank,nextLevelXp:level>=500?0:100-(xp%100),season:{...s.progression.season},...rank};
 }
 
 export function subscribe(fn) {
