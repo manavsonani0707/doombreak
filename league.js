@@ -1,7 +1,8 @@
+import {eventGame,eventsMenu} from './events.js';
 import {friend} from './duel.js';
 import {shop,scores} from './shop.js';
 import {badge} from './badges.js';
-import {getState,getProgression,setMode,botVictory,passLevel} from './state.js';
+import {getState,getProgression,setMode,botPay,botVictory,passLevel} from './state.js';
 import {seasonRank,seasonSchedule,seasonName,tiers,threshold} from './journey.js';
 import {trial,levelDeck} from './trials.js';
 import {playTap,playWin,playGentleNudge} from './sound.js';
@@ -42,11 +43,15 @@ export function renderLeague(root,{navigate,view='league',ticket}){
     root.innerHTML=`<nav class="league-tabs" aria-label="League menu">${tabs.map(([id,name])=>`<button data-section="${id}" aria-pressed="${id===page}">${name}</button>`).join('')}</nav><div id="league-content"></div>`;
     root.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>draw(b.dataset.section));
     const panel=q('#league-content');
+    if(['legend','mirror','bridge'].includes(page)){
+      dispose=eventGame(panel,page,draw,ticket);ticket=null;window.scrollTo(0,0);return
+    }
     if(page==='friend'){friend(panel,draw,ticket);ticket=null;return}
     if(page==='shop')return shop(panel,navigate);
     if(page==='scores')return scores(panel,draw);
     if(page==='online'||page==='global'){
-      panel.innerHTML='<button class="pill-btn primary" id="invite">Challenge a friend</button><div id="network"></div>';
+      panel.innerHTML='<div class="play-tools"><button class="pill-btn primary" id="race">Legendary League</button><button class="pill-btn" id="invite">Challenge a friend</button></div><div id="network"></div>';
+      q('#race').onclick=()=>draw('legend');
       q('#invite').onclick=()=>draw('friend');
       dispose=onlinePanel(q('#network'),page==='global');return
     }
@@ -85,9 +90,10 @@ export function renderLeague(root,{navigate,view='league',ticket}){
       <div class="small">${rank.next?rank.left+' RP to '+rank.next:'Highest division reached'}</div></div>
     </section>`:`<section class="card league-hero"><svg width="82" viewBox="0 0 90 80" aria-hidden="true"><path d="M20 20Q45 13 70 20Q84 24 86 58Q85 77 65 57L58 52H32L25 57Q5 77 4 58Q6 24 20 20" fill="var(--sage)"/><path d="M18 37H36M27 28V46" stroke="var(--on)" stroke-width="5" stroke-linecap="round"/><circle cx="59" cy="41" r="5" fill="var(--on)"/><circle cx="69" cy="31" r="5" fill="#ffd04c"/></svg><div><div class="kicker">Normal</div><h1>Practice arena</h1><p>Level ${p.level} · ${s.progression.botWins||0} bots beaten</p></div></section>`}
     <div class="play-tools"><button class="pill-btn primary" id="friends">Challenge a friend</button><button class="pill-btn" id="real">Online rooms</button></div>
+    ${eventsMenu()}
     <section class="card"><div class="db-split"><h2>Play a bot</h2>${modePicker()}</div>
     <p class="small muted">Seven questions. One guess each. Outscore the bot to win its cup. ${s.rankMode==='ranked'?'Wins earn 10–20 local rank points (RP).':'Earn Glow and collect cups.'}</p>
-    ${bots.map((name,i)=>`<div class="db-split bot-row"><div><b>${name} · ${['Easy','Tricky','Expert'][i]}</b><br><small>${cups[i]} ${s.progression.cups['bot'+i]?'✓':''}</small></div><button class="pill-btn" data-bot="${i}">Challenge</button></div>`).join('')}
+    ${bots.map((name,i)=>`<div class="db-split bot-row"><div><b>${name} · ${['Easy','Tricky','Expert'][i]}</b><br><small>${cups[i]} · +${botPay(i,s.rankMode)} Glow ${s.progression.cups['bot'+i]?'✓':'+ 15 first win'}</small></div><button class="pill-btn" data-bot="${i}">Challenge</button></div>`).join('')}
     </section>
     <section class="card"><div class="db-split"><h2>Trophy shelf</h2><b>${Object.keys(s.progression.cups).length} won</b></div>
       <div class="cup-list"></div>
@@ -98,6 +104,7 @@ export function renderLeague(root,{navigate,view='league',ticket}){
     for(const cup of Object.values(s.progression.cups).reverse()){
       const label=document.createElement('span');label.textContent='★ '+cup.title;label.title=cup.date;q('.cup-list').append(label)
     }
+    root.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>draw(b.dataset.event));
     q('#arcade').onclick=()=>navigate('gym');
     q('#friends').onclick=()=>draw('friend');
     q('#real').onclick=()=>draw('online');
@@ -148,7 +155,12 @@ function play(panel,{level,bot,mode,practice,back}){
         let reward='';
         if(won){
           playWin();
-          if(duel){botVictory(bot,mode,seasonId);reward=cups[bot]+' earned · '+(mode==='ranked'&&seasonId===getProgression().season.id?'+'+(10+5*bot)+' RP':'Normal')}
+          if(duel){
+            const before=getProgression().coins;
+            const base=botVictory(bot,mode,seasonId);
+            const bonus=getProgression().coins-before-base;
+            reward=cups[bot]+' · +'+base+' Glow'+(bonus?' + '+bonus+' bonus':'')+(mode==='ranked'&&seasonId===getProgression().season.id?' · +'+(10+5*bot)+' RP':'');
+          }
           else if(!practice&&passLevel(level))reward='Level '+level+' unlocked · +'+(boss?50:5)+' Glow';
           else reward='Practice complete';
         }

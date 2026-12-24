@@ -206,11 +206,11 @@ export function scoreboard(){
   }
   return rows;
 }
-function award(task){
+function award(task,base=1){
   const id=state.heroId;
   state.points[id]=(state.points[id]||0)+1;
   const fresh=task && !state.daily.owners?.[task];
-  const xp=fresh?12:0, coins=fresh?5:1;
+  const xp=fresh?12:0, coins=(fresh?5:0)+base;
   state.progression.xp=Math.min(MAX_XP,state.progression.xp+xp);
   state.progression.coins=(state.progression.coins||0)+coins;
   state.progression.season.xp+=xp;
@@ -344,13 +344,29 @@ export function passLevel(level) {
   emit();
   return true;
 }
+export const eventPay={legend:20,mirror:10,bridge:12};
+export function eventVictory(id){
+  const s=getState();
+  if(!Object.hasOwn(eventPay,id)||s.daily.events?.[id])return 0;
+  s.daily.events={...s.daily.events,[id]:true};
+  s.progression.coins+=eventPay[id];
+  cup('event-'+id,{legend:'Legendary Hourglass',mirror:'Mirror Medal',bridge:'Bridge Builder'}[id],0);
+  emit();
+  return eventPay[id];
+}
+export function botPay(difficulty,mode){
+  return (mode==='ranked'?6:3)+difficulty*(mode==='ranked'?3:2);
+}
 export function botVictory(difficulty,mode,seasonId){
   const p=getState().progression;
   p.botWins=(p.botWins||0)+1;
   cup('bot'+difficulty,['Brook Cup','Ridge Cup','Summit Cup'][difficulty],15);
-  p.coins+=3+difficulty*2;
-  if(mode==='ranked'&&p.season.id===seasonId)ranked(10+difficulty*5);
+  const rated=mode==='ranked'&&p.season.id===seasonId;
+  const base=botPay(difficulty,rated?'ranked':'normal');
+  p.coins+=base;
+  if(rated)ranked(10+difficulty*5);
   emit();
+  return base;
 }
 export function setMode(mode){
   setPreferences({rankMode:mode==='ranked'?'ranked':'normal'});
@@ -398,7 +414,7 @@ export function toggleMicroHabit() {
   getState();
   const nowDone = !state.daily.microHabit;
   const first=nowDone && !state.daily.owners?.microHabit;
-  if(first)award('microHabit');
+  if(first)award('microHabit',0);
   const nextDaily = { ...state.daily, microHabit: nowDone };
 
 
@@ -428,7 +444,10 @@ export function recordGameWin({ axis, solvedFirstTry = true, markBrainSpark = tr
   const day=state.daily;
   const solved=markBrainSpark ? Math.min(day.goal,day.solved+1) : day.solved;
   const cleared=solved>=day.goal;
-  award(markBrainSpark && cleared ? 'brainSpark' : null);
+  const rated=mode==='ranked'&&seasonId===state.progression.season.id;
+  const base=rated?(solvedFirstTry?8:4):1;
+  const before=state.progression.coins;
+  award(markBrainSpark && cleared ? 'brainSpark' : null,base);
   const nextDaily={...day,solved,brainSpark:cleared};
   if(game){
     state.played ||= {};
@@ -464,13 +483,14 @@ export function recordGameWin({ axis, solvedFirstTry = true, markBrainSpark = tr
       axes: nextAxes
     }
   };
-  if(mode==='ranked' && seasonId===state.progression.season.id)ranked(solvedFirstTry?20:10);
+  if(rated)ranked(solvedFirstTry?20:10);
   emit();
+  return {base,bonus:state.progression.coins-before-base};
 }
 
 export function recordScrollBreakerWin({ trigger = 'autopilot', seconds = 0 }) {
   getState();
-  award('scrollBreaker');
+  award('scrollBreaker',state.daily.owners?.scrollBreaker?1:0);
   const nextDaily = { ...state.daily, scrollBreaker: true };
 
 
@@ -532,7 +552,7 @@ export function cleanSave(s,cloud=false) {
   base.played=map(s.played,safeId,v=>n(v),20);
   base.history=map(s.history,validDate,v=>n(v,3));
   base.journal=map(s.journal,validDate,(v,date)=>({date,reset:!!v.reset,puzzle:!!v.puzzle,habit:cloud?(v.habit?'Habit completed':''):str(v.habit)}));
-  base.daily={date:d.date,scrollBreaker:!!d.scrollBreaker,brainSpark:!!d.brainSpark,microHabit:!!d.microHabit,goal:n(d.goal,4,1),solved:n(d.solved,4),pick:n(d.pick,19),chosen:!!d.chosen,completionBonus:!!d.completionBonus,
+  base.daily={events:map(d.events,k=>Object.hasOwn(eventPay,k),v=>v===true),date:d.date,scrollBreaker:!!d.scrollBreaker,brainSpark:!!d.brainSpark,microHabit:!!d.microHabit,goal:n(d.goal,4,1),solved:n(d.solved,4),pick:n(d.pick,19),chosen:!!d.chosen,completionBonus:!!d.completionBonus,
     owners:map(d.owners,k=>['scrollBreaker','brainSpark','microHabit'].includes(k),v=>ids.includes(v)?v:base.heroId)};
   base.habit=cloud&&s.habit?.id==='custom'?{id:'daily',title:'Choose a personal habit using Swap',sub:'Your custom habit stays on your device'}:
     {id:str(s.habit?.id,20),title:str(s.habit?.title),sub:str(s.habit?.sub)};

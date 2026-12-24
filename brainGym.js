@@ -74,11 +74,11 @@ export function renderBrainGym(root,{navigate,gameId}={}) {
       const win=result=>{
         if(won||!arena.isConnected)return;
         won=true;
-        recordGameWin({...result,solvedFirstTry:!helped&&result.solvedFirstTry!==false,mode,game:game.id,seasonId:p.season.id});
+        const pay=recordGameWin({...result,solvedFirstTry:!helped&&result.solvedFirstTry!==false,mode,game:game.id,seasonId:p.season.id});
         const next=getProgression();
         const points=next.season.id===p.season.id?next.season.rankedPoints-p.season.rankedPoints:0;
         const el=q('#earn');el.hidden=false;
-        el.textContent='+'+(next.coins-p.coins)+' Glow · '+getState().daily.solved+'/'+getState().daily.goal+' daily puzzles'+(points?' · +'+points+' RP · '+next.rank.name:'');
+        el.textContent='+'+pay.base+' Glow'+(pay.bonus?' + '+pay.bonus+' bonus':'')+' · '+getState().daily.solved+'/'+getState().daily.goal+' daily puzzles'+(points?' · +'+points+' RP · '+next.rank.name:'');
         if(next.ready){
           const btn=document.createElement('button');btn.className='pill-btn';btn.textContent=next.bossReady?'Take on the boss':'Level trial';btn.onclick=()=>navigate('league',{view:'trial'});el.append(' ',btn);
         }
@@ -89,7 +89,7 @@ export function renderBrainGym(root,{navigate,gameId}={}) {
     }
     root.innerHTML=`<section class="card game-home">
       <div class="db-split"><h1 class="section-title">Brain games</h1><button class="pill-btn" id="gym-scores">Scoreboard</button>${modePicker()}</div>
-      <p class="small muted">${mode==='ranked'?badge(p.rank.name,25)+' '+p.rank.name+' · Win for 10 RP, or 20 with no mistakes or hints. Ranked difficulty follows your journey.':'Practise at your pace. Each win counts toward your daily puzzles. Rank stays the same.'}</p>
+      <p class="small muted">${mode==='ranked'?badge(p.rank.name,25)+' '+p.rank.name+' · Win 4 Glow and 10 RP. A first try without hints earns 8 Glow and 20 RP. Daily rewards are extra.':'Earn 1 Glow per win plus daily rewards. Rank stays the same.'}</p>
       ${mode==='ranked'?'<button class="link" id="standings">Offline league</button>':`<div class="segmented" role="group" aria-label="Difficulty">${['auto','chill','balanced','stretch'].map(v=>`<button data-diff="${v}" class="${state.difficulty===v?'active':''}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</div>`}
       </section>
       <div class="filters" role="group" aria-label="Choose games">${['All','New',...Object.keys(groups)].map(key=>`<button data-filter="${key}" aria-pressed="${filter===key}">${key}</button>`).join('')}</div>

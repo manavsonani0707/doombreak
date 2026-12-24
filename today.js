@@ -97,11 +97,12 @@ export function renderToday(root,{navigate,guide}){
       </div>
     <button class="link" data-shop>World shop</button>
     </section>
-    ${s.history[s.daily.date]===3?`<div class="card day-clear" role="status"><div class="kicker">✓ Today complete · New targets at midnight</div><h2>${s.kindStreak} Day streak</h2><div class="play-tools"><button class="pill-btn primary" data-go="friend">Challenge a friend</button><button class="pill-btn" data-go="scores">Scoreboard</button></div></div>`:`<section class="card tasks"><div class="section-header"><h1 class="section-title">Today’s targets</h1><b>${n} / 3</b></div>
-    <p class="small muted">Each target adds a charm to the scene. Complete all three for a streak day.</p>
+    ${s.history[s.daily.date]===3?`<div class="card day-clear" role="status"><div class="kicker">✓ Today complete · New targets at midnight</div><strong class="pay-hint">25 / 25 Glow</strong><h2>${s.kindStreak} Day streak</h2><div class="play-tools"><button class="pill-btn primary" data-go="friend">Challenge a friend</button><button class="pill-btn" data-go="scores">Scoreboard</button></div></div>`:`<section class="card tasks"><div class="section-header"><h1 class="section-title">Today’s targets</h1><b>${n} / 3</b></div>
+    <p class="small muted">Earn 5 Glow per target and 10 extra for all three.</p>
+    <div class="pay-track"><strong>${Object.keys(s.daily.owners||{}).length*5} / 25 Glow</strong><progress max="25" value="${Object.keys(s.daily.owners||{}).length*5}"></progress></div>
     ${rows.map(([key,label,desc,action])=>`<div class="mission ${s.daily[key]?'done':''}">
       <span class="tick" aria-hidden="true">${s.daily[key]?'✓':''}</span><div><strong id="name-${key}">${label}</strong>
-      <span class="small muted">${s.daily.owners?.[key]?'Earned: '+reward(s,key):desc+' · '+reward(s,key)}</span></div>
+      <small class="pay-hint">${s.daily.owners?.[key]?"✓ 5 Glow":"+5 Glow"}</small><span class="small muted">${s.daily.owners?.[key]?'Earned: '+reward(s,key):desc+' · '+reward(s,key)}</span></div>
       <div class="row-actions">${s.daily[key] && key!=='microHabit'?'':`<button class="pill-btn ${key==='scrollBreaker'?'primary':''}" id="do-${key}">${s.daily[key]?'Undo':action}</button>`}
       ${key==='microHabit'&&!s.daily.microHabit?'<button class="link" id="swap">Swap</button>':''}</div></div>`).join('')}
     ${s.daily.scrollBreaker?'<button class="link" id="again">Take another reset</button>':''}</section>`}
