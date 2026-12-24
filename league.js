@@ -1,3 +1,6 @@
+import {friend} from './duel.js';
+import {shop,scores} from './shop.js';
+import {badge} from './badges.js';
 import {getState,getProgression,setMode,botVictory,passLevel} from './state.js';
 import {seasonRank,seasonSchedule,seasonName,tiers,threshold} from './journey.js';
 import {trial,levelDeck} from './trials.js';
@@ -22,34 +25,42 @@ export function journeyCard(){
     <progress value="${p.progress}" max="100" aria-label="Progress to the next trial"></progress>
     <div class="db-split"><span class="small muted">${p.level===500?'Journey complete':p.ready?(p.bossReady?'Boss ready':'Trial ready')+' · Level '+(p.level+1):p.nextLevelXp+' XP to your next trial · Boss at '+p.nextBoss}</span>
     <div class="play-tools">${p.ready?'<button class="pill-btn primary" data-go="trial">Play now</button>':''}
-    <button class="pill-btn" data-go="season">Season</button></div></div></section>`;
+    <button class="pill-btn badge-btn" data-go="season">${getState().rankMode==='ranked'?badge(p.rank.name,27)+p.rank.name+' · ':''}Season</button></div></div></section>`;
 }
 export function modePicker(){
   return `<div class="segmented" role="group" aria-label="Play mode">${['normal','ranked'].map(v=>`<button data-mode="${v}" aria-pressed="${v===getState().rankMode}" class="${v===getState().rankMode?'active':''}">${v==='normal'?'Normal':'Ranked'}</button>`).join('')}</div>`;
 }
 const bots=['Pip','Nova','Zenith'];
 const cups=['Brook Cup','Ridge Cup','Summit Cup'];
-export function renderLeague(root,{navigate,view='league'}){
-  let dispose;
+export function renderLeague(root,{navigate,view='league',ticket}){
+  let dispose,drawn;
   const q=selector=>root.querySelector(selector);
   function draw(page){
     dispose?.();dispose=null;
-    const s=getState(), p=getProgression(), season=seasonSchedule(), rank=p.rank;
-    const tabs=[['league','League'],['trial','Levels'],['season','Season'],['online','Online']];
+    const s=getState(), p=getProgression(), season=seasonSchedule(), rank=p.rank;drawn=season.id;
+    const tabs=[['league','League'],['trial','Levels'],['season','Season'],['scores','Scoreboard'],['online','Online'],['shop','Shop']];
     root.innerHTML=`<nav class="league-tabs" aria-label="League menu">${tabs.map(([id,name])=>`<button data-section="${id}" aria-pressed="${id===page}">${name}</button>`).join('')}</nav><div id="league-content"></div>`;
     root.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>draw(b.dataset.section));
     const panel=q('#league-content');
-    if(page==='online'){dispose=onlinePanel(panel);return}
+    if(page==='friend'){friend(panel,draw,ticket);ticket=null;return}
+    if(page==='shop')return shop(panel,navigate);
+    if(page==='scores')return scores(panel,draw);
+    if(page==='online'||page==='global'){
+      panel.innerHTML='<button class="pill-btn primary" id="invite">Challenge a friend</button><div id="network"></div>';
+      q('#invite').onclick=()=>draw('friend');
+      dispose=onlinePanel(q('#network'),page==='global');return
+    }
     if(page==='season'){
       panel.innerHTML=`<section class="card season-view"><div class="kicker">Current season · India time</div>
-      <h1>${season.name}</h1><p>${season.start} – ${season.end}</p>
-      <div class="feedback-note"><b>Next up · ${season.nextName}</b><br>Starts ${season.nextStart} at midnight IST</div>
+      <h1 translate="no">${season.name}</h1><p>${season.start} – ${season.end}</p>
+      <div class="feedback-note"><b>Next season</b><br>Starts ${season.nextStart} at midnight IST</div>
       <p>Every two months your competitive ranks start over at Seed 1. Your journey, trophies, coins and worlds stay with you.</p>
+      <h2>Rank achievements</h2>
+      ${[[1,'First Spark'],[5,'Steady Mind'],[15,'Pattern Keeper'],[30,'Focus Vanguard'],[50,'Skyroot Champion']].map(([goal,title])=>`<div class="bot-row db-split"><strong>${p.season.rankedWins>=goal?'★':'☆'} ${title}</strong><small>${Math.min(p.season.rankedWins,goal)} / ${goal} ranked wins</small></div>`).join('')}
       <h2>Rank divisions</h2>
-      ${tiers.map(([name,n])=>`<div class="rank-row"><b>${name}</b>${Array.from({length:n},(_,k)=>`<span class="${rank.name===name+' '+(k+1)?'lit':''}">${k+1}</span>`).join('')}</div>`).join('')}
+      ${tiers.map(([name,n])=>`<div class="rank-row">${badge(name+' '+(rank.name.startsWith(name+' ')?rank.name.split(' ')[1]:1),36)}<b>${name}</b>${Array.from({length:n},(_,k)=>`<span class="${rank.name===name+' '+(k+1)?'lit':''}">${k+1}</span>`).join('')}</div>`).join('')}
       <p class="small muted">40 ranked points per division. Your local rank is ${rank.name}.</p>
-      <details><summary>Season calendar · 20 years</summary><div class="calendar-scroll">${Array.from({length:120},(_,i)=>{const it=seasonSchedule(new Date(),i);return `<div><b>${it.name}</b><br>${it.start} – ${it.end}</div>`}).join('')}</div></details>
-      ${s.progression.past.length?`<details><summary>Past local seasons</summary>${s.progression.past.map(it=>`<p>${seasonName(it.id)} · ${seasonRank(it.points).name} · ${it.wins} wins</p>`).join('')}</details>`:''}</section>`;
+      ${s.progression.past.length?`<details><summary>Past local seasons</summary>${s.progression.past.map(it=>`<p>${badge(seasonRank(it.points).name,28)} ${seasonName(it.id)} · ${seasonRank(it.points).name} · ${it.wins} wins</p>`).join('')}</details>`:''}</section>`;
       return;
     }
     if(page==='trial'){
@@ -67,18 +78,19 @@ export function renderLeague(root,{navigate,view='league'}){
       root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>b.dataset.go==='trial'?begin():draw('season'));
       return;
     }
-    panel.innerHTML=`<section class="card league-hero"><div>${crest}</div><div><div class="kicker">Offline league · ${season.name}</div>
+    panel.innerHTML=`${s.rankMode==="ranked"?`<section class="card league-hero"><div>${badge(rank.name,94)}</div><div><div class="kicker">Offline league · <span translate="no">${season.name}</span></div>
       <h1>${rank.name}</h1><b>${p.season.rankedPoints} RP · ${p.season.rankedWins} ranked wins</b>
       <progress value="${rank.next?40-rank.left:40}" max="40" aria-label="Current division"></progress>
       <div class="small">${rank.next?rank.left+' RP to '+rank.next:'Highest division reached'}</div></div>
-    </section>
+    </section>`:`<section class="card league-hero"><svg width="82" viewBox="0 0 90 80" aria-hidden="true"><path d="M20 20Q45 13 70 20Q84 24 86 58Q85 77 65 57L58 52H32L25 57Q5 77 4 58Q6 24 20 20" fill="var(--sage)"/><path d="M18 37H36M27 28V46" stroke="var(--on)" stroke-width="5" stroke-linecap="round"/><circle cx="59" cy="41" r="5" fill="var(--on)"/><circle cx="69" cy="31" r="5" fill="#ffd04c"/></svg><div><div class="kicker">Normal</div><h1>Practice arena</h1><p>Level ${p.level} · ${s.progression.botWins||0} bots beaten</p></div></section>`}
+    <div class="play-tools"><button class="pill-btn primary" id="friends">Challenge a friend</button><button class="pill-btn" id="real">Online rooms</button></div>
     <section class="card"><div class="db-split"><h2>Play a bot</h2>${modePicker()}</div>
-    <p class="small muted">Seven questions. One guess each. Outscore the bot to win its cup. ${s.rankMode==='ranked'?'Wins earn 10–20 local rank points (RP).':'Normal keeps your rank unchanged.'}</p>
+    <p class="small muted">Seven questions. One guess each. Outscore the bot to win its cup. ${s.rankMode==='ranked'?'Wins earn 10–20 local rank points (RP).':'Earn Glow and collect cups.'}</p>
     ${bots.map((name,i)=>`<div class="db-split bot-row"><div><b>${name} · ${['Easy','Tricky','Expert'][i]}</b><br><small>${cups[i]} ${s.progression.cups['bot'+i]?'✓':''}</small></div><button class="pill-btn" data-bot="${i}">Challenge</button></div>`).join('')}
-    <button class="link" id="real">Play online with people</button></section>
+    </section>
     <section class="card"><div class="db-split"><h2>Trophy shelf</h2><b>${Object.keys(s.progression.cups).length} won</b></div>
       <div class="cup-list"></div>
-      <p class="small muted">Win your first ranked game, beat a bot, clear a boss or try all 20 games. Earn each cup once. Rank rewards renew each season.</p>
+      <p class="small muted">Beat a bot, clear a boss or try all 20 games. Earn each cup once.</p>
       <p class="small">${Object.keys(s.played||{}).length} / 20 games won · ${s.progression.botWins||0} bots beaten · ${p.coins} Glow coins</p>
       <button class="pill-btn" id="arcade">Browse games</button>
     </section>`;
@@ -86,12 +98,16 @@ export function renderLeague(root,{navigate,view='league'}){
       const label=document.createElement('span');label.textContent='★ '+cup.title;label.title=cup.date;q('.cup-list').append(label)
     }
     q('#arcade').onclick=()=>navigate('gym');
+    q('#friends').onclick=()=>draw('friend');
     q('#real').onclick=()=>draw('online');
     root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{setMode(b.dataset.mode);draw('league')});
     root.querySelectorAll('[data-bot]').forEach(b=>b.onclick=()=>play(panel,{bot:+b.dataset.bot,mode:s.rankMode,level:p.level,back:()=>draw('league')}));
   }
   draw(view);
-  return ()=>dispose?.();
+  const refresh=()=>{if(root.querySelector('.season-view,.league-hero')&&getState().progression.season.id!==drawn)draw(root.querySelector('.season-view')?'season':'league')};
+  const tick=setInterval(refresh,10000);
+  document.addEventListener('visibilitychange',refresh);
+  return ()=>{clearInterval(tick);document.removeEventListener('visibilitychange',refresh);dispose?.()};
 }
 
 function play(panel,{level,bot,mode,practice,back}){
@@ -131,7 +147,7 @@ function play(panel,{level,bot,mode,practice,back}){
         let reward='';
         if(won){
           playWin();
-          if(duel){botVictory(bot,mode,seasonId);reward=cups[bot]+' earned · '+(mode==='ranked'&&seasonId===getProgression().season.id?'+'+(10+5*bot)+' RP':'Rank unchanged')}
+          if(duel){botVictory(bot,mode,seasonId);reward=cups[bot]+' earned · '+(mode==='ranked'&&seasonId===getProgression().season.id?'+'+(10+5*bot)+' RP':'Normal')}
           else if(!practice&&passLevel(level))reward='Level '+level+' unlocked · +'+(boss?50:5)+' Glow';
           else reward='Practice complete';
         }

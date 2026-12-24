@@ -23,6 +23,7 @@ id|Bahasa Indonesia|Halo|Beruntun|hari|Poin|Tugas|Cara bermain|Ketuk Start reset
 const packs=Object.fromEntries(data.map(r=>[r[0],r]));
 let mode='auto',current='en';
 try{mode=localStorage.getItem('frosta-lang')||mode}catch{}
+export function followLanguage(lang){mode=lang==='en'?'auto':lang;current=lang;try{localStorage.setItem('frosta-lang',mode)}catch{}}
 export function languages(select,refresh){
  for(const [id,label] of [['auto','Auto'],['en','English'],...data])select.add(new Option(label,id));
  select.value=mode;

@@ -1,7 +1,7 @@
 import {journeyCard} from './league.js';
 import {GAMES} from './brainGym.js';
 import {getActiveHero,renderHeroSvg,SQUAD_HEROES} from "./mascot.js";
-import {getState,setPreferences,HABIT_PRESETS,setCustomHabit,toggleMicroHabit,countTasks,storageAvailable} from './state.js';
+import {getState,owned,setPreferences,HABIT_PRESETS,setCustomHabit,toggleMicroHabit,countTasks,storageAvailable} from './state.js';
 import {playTap,playWin} from './sound.js';
 import {openScrollBreaker} from './scrollBreaker.js';
 import {wireWorld,reward} from './worlds.js';
@@ -90,13 +90,14 @@ export function renderToday(root,{navigate,guide}){
       <div class="buddy">
         <button class="portrait" id="listen" aria-label="Play companion sound">${renderHeroSvg(s.heroId,'happy',80)}</button>
         <div><div class="kicker">Today’s companion</div><h2>${getActiveHero().name}</h2>
-        <span class="small muted">${['Pick a target to begin.','One down. Two to go.','One more for a streak day.','You did it! See your rewards in My world.'][n]}</span></div>
+        <span class="small muted">${['Pick a target to begin.','One down. Two to go.','One more for a streak day.','You did it! See your rewards in My world.'][s.history[s.daily.date]===3?3:n]}</span></div>
       </div>
       <div class="tabs" role="group" aria-label="Choose a companion">
-        ${SQUAD_HEROES.map(h=>`<button data-world="${h.id}" aria-pressed="${h.id===getActiveHero().id}">${({neutral:'Pip',doom:'Doom',thor:'Thunder',cap:'Shield'})[h.id]||h.name.split(' ')[0]}</button>`).join('')}
+        ${SQUAD_HEROES.filter(h=>owned(h.id)).map(h=>`<button data-world="${h.id}" aria-pressed="${h.id===getActiveHero().id}">${({neutral:'Pip',doom:'Doom',thor:'Thunder',cap:'Shield'})[h.id]||h.name.split(' ')[0]}</button>`).join('')}
       </div>
+    <button class="link" data-shop>World shop</button>
     </section>
-    ${s.history[s.daily.date]===3?`<div class="day-clear" role="status">✓ Today complete · New targets at midnight</div>`:`<section class="card tasks"><div class="section-header"><h1 class="section-title">Today’s targets</h1><b>${n} / 3</b></div>
+    ${s.history[s.daily.date]===3?`<div class="card day-clear" role="status"><div class="kicker">✓ Today complete · New targets at midnight</div><h2>${s.kindStreak} Day streak</h2><div class="play-tools"><button class="pill-btn primary" data-go="friend">Challenge a friend</button><button class="pill-btn" data-go="scores">Scoreboard</button></div></div>`:`<section class="card tasks"><div class="section-header"><h1 class="section-title">Today’s targets</h1><b>${n} / 3</b></div>
     <p class="small muted">Each target adds a charm to the scene. Complete all three for a streak day.</p>
     ${rows.map(([key,label,desc,action])=>`<div class="mission ${s.daily[key]?'done':''}">
       <span class="tick" aria-hidden="true">${s.daily[key]?'✓':''}</span><div><strong id="name-${key}">${label}</strong>
@@ -108,7 +109,7 @@ export function renderToday(root,{navigate,guide}){
     <div class="numbers"><div><b>${s.kindStreak}</b><i class="flame" aria-hidden="true"></i> Day streak</div><div><b>${s.best}</b>Best streak</div><div><b>${s.stats.minutesReclaimed}m</b>Est. time saved</div></div>
     <small class="muted">${storageAvailable()?'Manage your save in League · Online.':'Storage unavailable. Progress lasts for this session only.'}</small>`;
     const find=id=>root.querySelector('#'+id);
-    const habitName=find('name-microHabit');if(habitName)habitName.textContent=s.habit.title;
+    const habitName=find('name-microHabit');if(habitName){if(s.habit.id==='custom')habitName.dataset.custom='';habitName.textContent=s.habit.title}
     if(s.tutorial){
       find('tour').onclick=guide;
       find('skip').onclick=()=>{setPreferences({tutorial:false});render()};

@@ -1,3 +1,4 @@
+import {badge} from './badges.js';
 import {islands} from './islands.js';
 import {modePicker} from './league.js';
 import {getProgression,challengeLevel,recordGameWin,setMode} from './state.js';
@@ -87,8 +88,8 @@ export function renderBrainGym(root,{navigate,gameId}={}) {
       return;
     }
     root.innerHTML=`<section class="card game-home">
-      <div class="db-split"><h1 class="section-title">Brain games</h1>${modePicker()}</div>
-      <p class="small muted">${mode==='ranked'?p.rank.name+' · Win for 10 RP, or 20 with no mistakes or hints. Ranked difficulty follows your journey.':'Practise at your pace. Each win counts toward your daily puzzles. Rank stays the same.'}</p>
+      <div class="db-split"><h1 class="section-title">Brain games</h1><button class="pill-btn" id="gym-scores">Scoreboard</button>${modePicker()}</div>
+      <p class="small muted">${mode==='ranked'?badge(p.rank.name,25)+' '+p.rank.name+' · Win for 10 RP, or 20 with no mistakes or hints. Ranked difficulty follows your journey.':'Practise at your pace. Each win counts toward your daily puzzles. Rank stays the same.'}</p>
       ${mode==='ranked'?'<button class="link" id="standings">Offline league</button>':`<div class="segmented" role="group" aria-label="Difficulty">${['auto','chill','balanced','stretch'].map(v=>`<button data-diff="${v}" class="${state.difficulty===v?'active':''}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</div>`}
       </section>
       <div class="filters" role="group" aria-label="Choose games">${['All','New',...Object.keys(groups)].map(key=>`<button data-filter="${key}" aria-pressed="${filter===key}">${key}</button>`).join('')}</div>
@@ -98,6 +99,7 @@ export function renderBrainGym(root,{navigate,gameId}={}) {
         return `<button class="game-card" data-game="${g.id}"><div class="db-split"><span class="tile-mark ${g.chipClass}" aria-hidden="true">${g.glyph||symbols[i]}</span><span class="kicker">${i>=10?'New · ':''}${topic}</span></div>
           <h2 class="game-title">${g.title}</h2><span class="game-desc">${g.desc}</span></button>`
       }).join('')}</div>`;
+    q('#gym-scores').onclick=()=>navigate('league',{view:'scores'});
     if(q('#standings'))q('#standings').onclick=()=>navigate('league');
     root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{setMode(b.dataset.mode);draw()});
     root.querySelectorAll('[data-diff]').forEach(b=>b.onclick=()=>{setDifficulty(b.dataset.diff);draw()});

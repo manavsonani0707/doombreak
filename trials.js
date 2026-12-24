@@ -1,14 +1,14 @@
 // The Worker imports these same question rules. Online answer keys stay in D1.
 function rnd(n){return Math.floor(Math.random()*n)}
-function shuffled(a){
+function shuffled(a,rand=rnd){
   const items=[...a];
   for(let k=items.length-1;k>0;k--){
-    const j=rnd(k+1);
+    const j=rand(k+1);
     [items[j],items[k]]=[items[k],items[j]];
   }
   return items;
 }
-export function trial(level,skill=level-1,boost=0){
+export function trial(level,skill=level-1,boost=0,rnd=n=>Math.floor(Math.random()*n)){
   const difficulty=1+Math.floor(level/20)+boost;
   const a=2+rnd(4+difficulty), b=2+rnd(5+difficulty), c=1+rnd(difficulty+2);
   const start=level+rnd(15);
@@ -40,7 +40,7 @@ export function trial(level,skill=level-1,boost=0){
   }
   const [topic,question,right,hint,pool]=cards[skill%cards.length];
   const other=pool?pool.filter(x=>x!==right):[...new Set([1,-1,2,-2,a,-b,c,-c])].map(v=>right+v);
-  const choices=shuffled([right,...shuffled(other).slice(0,3)]);
+  const choices=shuffled([right,...shuffled(other,rnd).slice(0,3)],rnd);
   return {topic,question,choices,hint,answer:choices.indexOf(right)};
 }
 

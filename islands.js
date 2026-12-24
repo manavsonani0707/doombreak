@@ -146,6 +146,7 @@ export const islands=games.map(([id,title,desc,axis,glyph],idx)=>({
         hint(()=>{const i=path.at(-2);mark(i);say('Slide '+(tiles[i]+1)+' to retrace a move toward the solution.')});paint();
       }
       if(id==='word'){
+        board.setAttribute('translate','no');
         const sets=[
           ['MOON|It lights the night sky','FROG|It jumps and croaks','WIND|Moving air','BIRD|A feathered animal','LEAF|It grows on a branch','LAKE|Still water surrounded by land','NEST|A home for eggs'],
           ['PENCIL|Write with it, then erase','POCKET|A tiny bag sewn into clothing','GARDEN|A place to grow flowers','PLANET|It orbits a star','BRIDGE|It joins two banks','ANCHOR|It keeps a ship in place','BREEZE|A gentle wind'],

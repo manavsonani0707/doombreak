@@ -19,6 +19,7 @@ export function journey(p) {
 const skies = ['First Light','Copper Sky','Quiet River','Silver Fern','Warm Horizon','Blue Comet','Wild Orchard','Velvet Moon','Amber Current','Cloud Atlas','Hidden Garden','Bright Harbour'];
 const trails = ['Awakening','Drift','Bloom','Voyage','Echo','Tide','Lantern','Orbit','Rain','Ember','Solstice','Mirage'];
 export function seasonName(id) {
+  if(id>currentSeasonId())return '';
   const [year,month]=id.split('-').map(Number);
   const index=(year-2026)*6+Math.floor((month-1)/2);
   const cycle=Math.floor(index/(skies.length*trails.length));
@@ -35,7 +36,7 @@ export function seasonSchedule(date=new Date(),offset=0) {
   const next=Date.UTC(y,m+1+2*offset,1)-19800000;
   const id=currentSeasonId(start), nextId=currentSeasonId(next);
   const fmt=d=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',year:'numeric'}).format(d);
-  return {id,name:seasonName(id),start:fmt(start),end:fmt(next-1),nextId,nextName:seasonName(nextId),nextStart:fmt(next),next};
+  return {id,name:seasonName(id),start:fmt(start),end:fmt(next-1),nextId,nextStart:fmt(next),next};
 }
 export const tiers=[['Seed',3],['Trail',4],['Grove',4],['Canopy',5],['Skyroot',5],['Sunweaver',5],['Starwarden',5]];
 const divisions=tiers.flatMap(([name,count])=>Array.from({length:count},(_,i)=>name+' '+(i+1)));

@@ -71,8 +71,8 @@ export function renderMindGarden(root,{chat}){
    <section class="card"><h2 class="section-title">Your streak</h2>
     <div class="numbers"><div><b>${s.kindStreak}</b><i class="flame" aria-hidden="true"></i> Streak</div><div><b>${s.best}</b>Best days</div><div><b>${badge}</b>Full days</div></div>
     <p class="small muted">Complete all three targets to earn one day. Miss a full day and the streak resets. Earned days stay marked even if you undo a habit. Older visits without verified completion are left blank.</p>
-    <div class="section-header"><button class="pill-btn" id="prev">Previous</button><strong>${month.toLocaleString('en',{month:'long',year:'numeric'})}</strong><button class="pill-btn" id="next" ${todayKey(month).slice(0,7)>=today.slice(0,7)?'disabled':''}>Next</button></div>
-    <div class="calendar">${'SMTWTFS'.split('').map(x=>'<b>'+x+'</b>').join('')}${days}</div>
+    <div class="section-header"><button class="pill-btn" id="prev">Previous</button><strong>${month.toLocaleString(document.documentElement.lang||'en',{month:'long',year:'numeric'})}</strong><button class="pill-btn" id="next" ${todayKey(month).slice(0,7)>=today.slice(0,7)?'disabled':''}>Next</button></div>
+    <div class="calendar">${Array.from({length:7},(_,i)=>new Date(2026,0,4+i).toLocaleDateString(document.documentElement.lang||'en',{weekday:'narrow'})).map(x=>'<b>'+x+'</b>').join('')}${days}</div>
     <p class="small muted">Select a date to see your work on this device.</p><div class="card-soft" id="record" aria-live="polite"></div>
     <strong>Last 7 days</strong><p>${week.reduce((a,b)=>a+b,0)} of 21 targets · ${week.filter(n=>n===3).length} full days</p>
    </section>
@@ -88,6 +88,7 @@ export function renderMindGarden(root,{chat}){
     const row=s.journal?.[key],count=s.history[key];
     for(const b of dates)b.setAttribute('aria-pressed',String(b.dataset.day===key));
     const shown=row?[row.reset?'✓ Reset':'– Reset',row.puzzle?'✓ Puzzle':'– Puzzle',row.habit?'✓ '+row.habit:'– Habit'].join(' · '):'Individual tasks weren’t recorded on this date.';
+    root.querySelector('#record').toggleAttribute('data-custom',!!row?.habit);
     root.querySelector('#record').textContent=key+' · '+(count==null?'No recorded activity':count+'/3 targets · '+shown);
    }
    for(const b of dates)b.onclick=()=>inspect(b.dataset.day);

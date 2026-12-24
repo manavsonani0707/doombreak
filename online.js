@@ -1,9 +1,11 @@
+import {badge} from './badges.js';
 import {account,SESSION,getState,subscribe,cleanSave,restoreSave,storageAvailable} from './state.js';
 import {seasonName,seasonRank} from './journey.js';
 
 // Set to the verified workers.dev origin after deployment. Do not accept URLs from players.
 const CLOUD_ORIGIN='';
 const service=location.hostname.endsWith('.workers.dev') || ['localhost','127.0.0.1'].includes(location.hostname)&&location.port==='8787'?location.origin:CLOUD_ORIGIN;
+export const cloudReady=!!service;
 const revKey=alias=>'doombreak-rev-'+alias;
 const dirty=alias=>'doombreak-unsaved-'+alias;
 const rev=alias=>Number(localStorage.getItem(revKey(alias))||0);
@@ -59,7 +61,7 @@ export function autoBackup(){
   if(navigator.onLine&&localStorage.getItem(dirty(account().alias)))schedule();
 }
 
-export function onlinePanel(panel){
+export function onlinePanel(panel,openScores=false){
   let active=true,busy=false;
   const q=s=>panel.querySelector(s);
   const user=account();
@@ -69,13 +71,13 @@ export function onlinePanel(panel){
     panel.innerHTML='<section class="card db-online">'+html+'<p class="small" role="status" aria-live="polite"></p></section>';
     on('back',home);
   }
-  const message=v=>{if(active)q('[role=status]').textContent=v};
+  const message=v=>{if(active){const field=q('[role=status]');field.dataset.connecting='no';field.textContent=v}};
   const back='<button class="link" id="back">Back to online</button>';
   async function run(fn){
     if(!active||busy)return;
     busy=true;message('Connecting…');
-    const status=q('[role=status]');
-    try{await fn();if(status.isConnected&&status.textContent==='Connecting…')message('')}
+    const status=q('[role=status]');status.dataset.connecting='yes';
+    try{await fn();if(status.isConnected&&status.dataset.connecting==='yes')message('')}
     catch(e){message(e.message)}
     finally{busy=false}
   }
@@ -106,7 +108,7 @@ export function onlinePanel(panel){
   }
   function home(){
     view(`<div class="db-split"><h1>Online league</h1>${service?'<button class="pill-btn" id="board">Top 100</button>':''}</div>
-    ${!service?'<p>Online matches, rankings and account recovery are waiting for the server to be connected. You can play bots and keep a backup now.</p>':
+    ${!service?'<p>Cloud sign-in is awaiting server setup. Use a device profile or download a backup.</p>':
       user?'<div class="db-split"><b>'+esc(user.alias)+'</b><button class="link" id="logout">Sign out</button></div><div id="info"></div>':
       '<p>Play with friends and recover your progress on another device. Create a player to copy your current progress into a separate account.</p>'}
     <details class="local-save" ${service?'':'open'}><summary>Device backup</summary>
@@ -118,7 +120,8 @@ export function onlinePanel(panel){
     ${!user?'<button class="pill-btn primary" id="register">Create player and back up</button>':''}
     <label>Private player key<input type="password" autocomplete="off" id="secret" placeholder="Paste your key" maxlength="60"></label><button class="pill-btn" id="login">Sign in and restore</button></details>`:''}`);
     localTools();
-    if(user&&service)run(dashboard);
+    if(!service){const button=document.createElement('button');button.className='pill-btn primary';button.textContent='Sign in on this device';button.onclick=()=>document.getElementById('profile').click();q('.db-online p').after(button)}
+    if(user&&service&&!openScores)run(dashboard);openScores=false;
   }
   async function register(){
     if(!storageAvailable())throw Error('Allow browser storage to create a player.');
@@ -162,7 +165,7 @@ export function onlinePanel(panel){
     const data=await api('me');
     if(!active||!info.isConnected)return;
     const mismatch=rev(user.alias)!==data.revision;
-    info.innerHTML=`<div class="league-line"><b>${seasonRank(data.rp).name} · ${data.rp} RP</b><span>${data.cups} cups · ${data.balance} coins</span></div>
+    info.innerHTML=`<div class="league-line"><b>${badge(seasonRank(data.rp).name,35)} ${seasonRank(data.rp).name} · ${data.rp} RP</b><span>${data.cups} cups · ${data.balance} coins</span></div>
       <p class="small muted">Last cloud save · ${stamp(data.updated)}<br>${mismatch?'A newer save is available. Download a backup before restoring.':esc(issue)}</p>
       <div class="play-tools">${mismatch?'':'<button class="pill-btn" id="save">Back up now</button>'}
       <button class="pill-btn" id="restore">Restore cloud save</button></div>
@@ -189,7 +192,7 @@ export function onlinePanel(panel){
   async function board(){
     const data=await api('board');
     view(`${back}<h1>Top 100</h1><p>${esc(seasonName(data.season))} · Online ranked winners</p>
-    ${data.results.length?data.results.map((p,i)=>`<div class="bot-row db-split"><div><b>${i+1}. ${esc(p.alias)}</b><br>Level ${p.level} · ${p.cups} cups</div><div>${seasonRank(p.rp).name}<br>${p.rp} RP</div></div>`).join(''):'<p>Win a Ranked room to be the first on this board.</p>'}`);
+    ${data.results.length?data.results.map((p,i)=>`<div class="bot-row db-split"><div><b>${i+1}. ${esc(p.alias)}</b><br>Level ${p.level} · ${p.cups} cups</div><div>${badge(seasonRank(p.rp).name,30)} ${seasonRank(p.rp).name}<br>${p.rp} RP</div></div>`).join(''):'<p>Win a Ranked room to be the first on this board.</p>'}`);
   }
   async function openRoom(action,payload){
     const room=await api(action,payload);
@@ -223,6 +226,7 @@ export function onlinePanel(panel){
     }
     on('play',draw);
   }
-  home();
+  const startBoard=openScores;home();
+  if(startBoard&&service)run(board);
   return ()=>{active=false};
 }

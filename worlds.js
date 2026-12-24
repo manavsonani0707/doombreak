@@ -1,4 +1,4 @@
-import {getState,setHero,targets} from './state.js';
+import {getState,setHero,targets,owned} from './state.js';
 import {playTap} from './sound.js';
 
 // Palettes: zenith, horizon, ridge, forest, foreground, water, highlight.
@@ -106,10 +106,12 @@ export function worldPanel(s){
  const w=world(s),levels=w.levels;
  return `<section class="world-card"><div class="world-title"><div><div class="kicker">Your world · ${w.points} ${w.points===1?'point':'points'}</div><h2>${w.name}</h2></div><strong>${w.stage} / 9</strong></div>
  ${landscape(s,w)}
- <div class="tabs" role="group" aria-label="Choose your world">${Object.entries(worlds).map(([key,[label]])=>`<button data-world="${key}" aria-pressed="${w.id===key}">${label}<small>${s.points[key]||0} pts</small></button>`).join('')}</div>
+ <div class="tabs" role="group" aria-label="Choose your world">${Object.entries(worlds).filter(([key])=>owned(key)).map(([key,[label]])=>`<button data-world="${key}" aria-pressed="${w.id===key}">${label}<small>${s.points[key]||0} pts</small></button>`).join('')}</div>
+ <button class="link" data-shop>World shop</button>
  <div class="unlockline"><span>${w.stage===9?'All landmarks unlocked':`Next: ${w.items[w.stage]} · ${levels[w.stage]-w.points} ${levels[w.stage]-w.points===1?'point':'points'} left`}</span><progress max="${levels[w.stage]||levels[8]}" value="${Math.min(w.points,levels[8])}"></progress></div></section>`;
 }
 export function wireWorld(root,refresh){
+ root.querySelectorAll('[data-shop]').forEach(b=>b.onclick=()=>document.getElementById('wallet').click());
  root.querySelectorAll('[data-world]').forEach(btn=>btn.onclick=()=>{
    playTap('hero',btn.dataset.world);setHero(btn.dataset.world);refresh();root.querySelector('[aria-pressed=true][data-world]')?.focus({preventScroll:true});
  });

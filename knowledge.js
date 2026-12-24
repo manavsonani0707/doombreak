@@ -5,7 +5,7 @@ import {seasonRank,seasonSchedule,journey} from './journey.js';
 const entries=[
 ...islands.map(g=>[g.title.toLowerCase(),g.desc+' Use Show hint to see the next move.']),
 ['ranked|rank points|my rank|normal mode|division',s=>'Your local rank is '+seasonRank(s.progression.season.rankedPoints).name+'. Ranked wins add points. Normal keeps the same rank. The online board counts only Ranked rooms.'],
-['season|season ends|season starts',()=>{const a=seasonSchedule();return a.name+' ends '+a.end+'. '+a.nextName+' starts '+a.nextStart+' at midnight India time. Only rank resets.'}],
+['season|season ends|season starts',()=>{const a=seasonSchedule();return a.name+' ends '+a.end+'. The next season starts '+a.nextStart+' at midnight India time. Only rank resets.'}],
 ['level|level up|boss|guardian|trial|xp',s=>'You are at level '+journey(s.progression).level+'. Earn up to 46 XP a day. Open League, then Levels for your trial. Every fifth level is a boss with one mistake allowed.'],
 ['league|trophy|trophies|bot match','In League, pick a bot. Answer seven questions and beat its score to earn a cup. For friends, open Online and use a room code once the server is connected.'],
 ['backup|save game|restore|sign in|login|player key','In League, open Online and download a device backup. For cloud play, keep your private player key safe. Never post it in a report.'],

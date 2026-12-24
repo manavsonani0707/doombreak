@@ -8,7 +8,15 @@ export function account() {
   return null;
 }
 const storageKey=alias=>'mindsip_state_v1'+(alias?':'+alias:'');
-export const STORAGE_KEY=storageKey(account()?.alias);
+export const LOCAL_USER='doombreak-active';
+export const LOCAL_LIST='doombreak-players';
+export function profiles(){
+  try{return JSON.parse(localStorage.getItem(LOCAL_LIST)||'[]').filter(p=>/^device-[a-f0-9]{32}$/.test(p.id)&&typeof p.name==='string')}catch{return []}
+}
+export function localUser(){
+  try{return profiles().find(p=>p.id===localStorage.getItem(LOCAL_USER))}catch{return null}
+}
+export const STORAGE_KEY=storageKey(account()?.alias||localUser()?.id);
 
 export const HABIT_PRESETS = [
   { id: 'water', title: 'Drink 1 glass of water before scrolling', sub: '20 seconds — hydrates your brain first' },
@@ -162,6 +170,41 @@ if(!state.points){
 state.daily.owners = state.daily.owners || {};
 for(const task of ['scrollBreaker','brainSpark','microHabit']){
   if(state.daily[task] && !state.daily.owners[task])state.daily.owners[task]=state.heroId;
+}
+export const prices=Object.freeze({neutral:0,doom:0,thor:0,cap:0,kite:25,forge:40,veil:55,dusk:70,crag:85,pixel:100,rime:125,nori:150});
+function purchases(list){
+  return Object.keys(prices).filter(id=>prices[id]>0&&Array.isArray(list)&&list.includes(id));
+}
+path.owned=purchases(path.owned);
+path.coins=Number.isSafeInteger(path.coins)&&path.coins>=0?path.coins:0;
+export function owned(id){return prices[id]===0||path.owned.includes(id)}
+if(!owned(state.heroId))state.heroId='neutral';
+export function purchase(id){
+  const cost=prices[id];
+  if(!Number.isInteger(cost)||owned(id)||path.coins<cost||sessionOnly)return false;
+  const updated={...state,heroId:id,progression:{...path,coins:path.coins-cost,owned:[...path.owned,id]}};
+  try{
+    const stored=JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if(stored?.progression?.coins!==path.coins||stored?.progression?.owned?.includes(id))return false;
+    localStorage.setItem(STORAGE_KEY,JSON.stringify(updated));
+  }catch{return false}
+  Object.assign(path,updated.progression);
+  setHero(id);
+  return true;
+}
+export function scoreboard(){
+  const rows=[];
+  for(const player of [{id:'',name:'Guest'},...profiles()]){
+    const key=storageKey(player.id);
+    try{
+      const current=key===STORAGE_KEY;
+      const s=current?getState():JSON.parse(localStorage.getItem(key));
+      if(!s?.progression)continue;
+      const p=s.progression;
+      rows.push({name:player.name,current,level:journey(p).level,wins:Number(s.stats.totalWins)||0,rp:p.season?.id===currentSeasonId()?Number(p.season.rankedPoints)||0:0});
+    }catch{}
+  }
+  return rows;
 }
 function award(task){
   const id=state.heroId;
@@ -319,6 +362,7 @@ export function toggleSound() {
 }
 
 export function setHero(heroId) {
+  if(!owned(heroId))return;
   state = { ...state, heroId };
   emit();
 }
@@ -464,7 +508,7 @@ export function cleanSave(s,cloud=false) {
   const season=id=>typeof id==='string'&&/^\d{4}-(01|03|05|07|09|11)$/.test(id);
   const safeId=k=>/^[a-zA-Z0-9-]{1,45}$/.test(k)&&!(k in Object.prototype);
   const current=season(p.season?.id)?p.season:freshSeason();
-  base.progression={xp:p.xp,cleared:p.cleared,coins:n(p.coins),botWins:n(p.botWins),
+  base.progression={owned:purchases(p.owned),xp:p.xp,cleared:p.cleared,coins:n(p.coins),botWins:n(p.botWins),
     season:{id:current.id,xp:n(current.xp),rankedPoints:n(current.rankedPoints),rankedWins:n(current.rankedWins),trophies:Array.isArray(current.trophies)?current.trophies.slice(0,10).map(v=>str(v)):[]},
     cups:map(p.cups,safeId,v=>({date:validDate(v.date)?v.date:'',title:str(v.title)}),1000),
     past:Array.isArray(p.past)?p.past.filter(v=>season(v?.id)).slice(0,120).map(v=>({id:v.id,points:n(v.points),wins:n(v.wins)})):[]};
@@ -489,6 +533,6 @@ export function cleanSave(s,cloud=false) {
   return base;
 }
 
-export function restoreSave(save,alias=account()?.alias){
+export function restoreSave(save,alias=account()?.alias||localUser()?.id){
   localStorage.setItem(storageKey(alias),JSON.stringify(cleanSave(save)));
 }

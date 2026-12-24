@@ -1,3 +1,7 @@
+import {invite} from './duel.js';
+import {setupProfile} from './profile.js';
+import {startLanguages,changeLanguage} from './locale.js';
+import {LOCAL_USER} from './state.js';
 import {autoBackup} from './online.js';
 import {STORAGE_KEY,SESSION} from './state.js';
 import {renderLeague} from './league.js';
@@ -38,6 +42,7 @@ if(!sheet.showModal){
  sheet.addEventListener('keydown',e=>{if(e.key==='Escape')sheet.close()});
 }
 function show(title,html){
+ sheet.classList.remove('player-drawer');
  sheet.innerHTML=`<div class="section-header"><h2 class="section-title" id="dialog-title">${title}</h2><button id="dismiss" class="pill-btn">Close</button></div>${html}`;
  sheet.setAttribute('aria-labelledby','dialog-title');
  $('dismiss').textContent=tr(10);$('dismiss').onclick=()=>sheet.close();
@@ -85,12 +90,12 @@ async function notify(reg,test=false){
  });
 }
 $('looks').onclick=()=>{
- show(tr(3),`<p class="small muted">DoomBreak · Release 14</p><label>${tr(13)} <select id="ui-language">${Object.entries(interfaceLanguages).map(([id,name])=>`<option value="${id}">${name}</option>`).join('')}</select></label><p class="small muted">Navigation and common controls are translated; puzzle content remains English.</p><p><label><input type="checkbox" id="show-frosta"> ${tr(14)}</label></p><p><label><input type="checkbox" id="calm-motion"> ${tr(15)}</label></p><button class="pill-btn" id="settings-sound">${tr(getState().soundEnabled?5:6)}</button><h3>Theme</h3><div class="looks">${Object.entries(themes).map(([id,label])=>`<button class="choice-btn" data-look="${id}"><i></i>${label}</button>`).join('')}</div><p class="small muted">System follows your device. Match world changes the colors when you switch worlds.</p>
+ show(tr(3),`<p class="small muted">DoomBreak · Release 15</p><label>${tr(13)} <select id="ui-language" translate="no">${Object.entries(interfaceLanguages).map(([id,name])=>`<option value="${id}">${name}</option>`).join('')}</select></label><p class="small muted">Choose your language. Your browser can download an extra language pack for longer text.</p><small>Some text may stay in English without a language pack.</small><p><label><input type="checkbox" id="show-frosta"> ${tr(14)}</label></p><p><label><input type="checkbox" id="calm-motion"> ${tr(15)}</label></p><button class="pill-btn" id="settings-sound">${tr(getState().soundEnabled?5:6)}</button><h3>Theme</h3><div class="looks">${Object.entries(themes).map(([id,label])=>`<button class="choice-btn" data-look="${id}"><i></i>${label}</button>`).join('')}</div><p class="small muted">System follows your device. Match world changes the colors when you switch worlds.</p>
  <h3>Update alerts</h3><p id="alert-status" aria-live="polite" class="small"></p>
  <button id="alerts" class="pill-btn primary">Enable alerts</button>
  <button id="test-alert" class="pill-btn" hidden>Test alert</button>`);
  $('ui-language').value=pref('lang','en');
- $('ui-language').onchange=e=>{save('lang',e.target.value);appearance();$('looks').onclick()};
+ $('ui-language').onchange=e=>{save('lang',e.target.value);changeLanguage(e.target.value);appearance();$('looks').onclick()};
  $('show-frosta').checked=pref('frosta','1')==='1';$('show-frosta').onchange=e=>{save('frosta',e.target.checked?'1':'0');appearance()};
  $('calm-motion').checked=pref('motion','0')==='1';$('calm-motion').onchange=e=>{save('motion',e.target.checked?'1':'0');appearance()};
  $('settings-sound').onclick=()=>{toggleSound();$('settings-sound').textContent=tr(getState().soundEnabled?5:6)};
@@ -116,7 +121,7 @@ $('sound-toggle').onclick=()=>{toggleSound();playTap('hero',getState().heroId)};
 function navigate(next,opts={}){
  if($('bubble')&&(next!=='today'||cleanup))$('bubble').hidden=true;
  cleanup?.();
- route=next;
+ route=next;main.dataset.screen=next;
  document.querySelectorAll('[data-route]').forEach(b=>{
    const active=b.dataset.route===route;
    b.classList.toggle('active',active);
@@ -230,7 +235,10 @@ document.addEventListener('click',e=>{
  }
 },true);
 let prior=snapshot(getState());
+$('wallet').onclick=()=>navigate('league',{view:'shop'});
+$('balance').textContent=getState().progression.coins;
 subscribe(s=>{
+ $('balance').textContent=s.progression.coins;
  appearance();
  const before=world(prior),after=world(s);
  const earned=['scrollBreaker','brainSpark','microHabit'].filter(k=>s.daily[k]&&!prior.daily[k]&&!prior.daily.owners?.[k]).map(k=>reward(s,k));
@@ -248,8 +256,18 @@ function rollover(){
 }
 setInterval(rollover,15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollover()});
-window.addEventListener('storage',e=>{if(e.key===SESSION||e.key===STORAGE_KEY && e.newValue && document.hidden) location.reload()});
-appearance();const initial=sessionStorageSafeRoute();navigate(initial,initial==='league'?{view:'online'}:{});schedule();autoBackup();
+window.addEventListener('storage',e=>{if(e.key===LOCAL_USER||e.key===SESSION||e.key===STORAGE_KEY && e.newValue && document.hidden) location.reload()});
+setupProfile({navigate,show});
+startLanguages();
+appearance();const initial=sessionStorageSafeRoute();function startLink(){
+ const ticket=invite();
+ if(!ticket)return false;
+ history.replaceState(null,'',location.pathname+location.search);
+ navigate('league',{view:'friend',ticket});
+ return true;
+}
+if(!startLink())navigate(initial,initial==='league'?{view:'online'}:{});
+window.addEventListener('hashchange',startLink);schedule();autoBackup();
 function sessionStorageSafeRoute(){try{const back=sessionStorage.getItem('league-back');sessionStorage.removeItem('league-back');if(back)return 'league'}catch{}return 'today'}
 
 const install = $('install');
