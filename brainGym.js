@@ -1,3 +1,6 @@
+import {islands} from './islands.js';
+import {modePicker} from './league.js';
+import {getProgression,challengeLevel,recordGameWin,setMode} from './state.js';
 import {arcade} from './arcade.js';
 import {mountExtra} from './extraGames.js';
 import { getState, setDifficulty } from './state.js';
@@ -7,7 +10,7 @@ import { mountEchoGrid } from './echoGrid.js';
 import { mountLogicFlip } from './logicFlip.js';
 import { mountNumberFlow } from './numberFlow.js';
 
-const GAMES = [...arcade,
+export const GAMES = [...arcade,
  {id:'sequence',title:'Sequence Trail',chip:'Pattern recognition',chipClass:'chip-sage',desc:'Find the missing number in five sequences.',mount:(r,o)=>mountExtra(r,o,'sequence')},
  {id:'math',title:'Math Mosaic',chip:'Mental arithmetic',chipClass:'chip-sky',desc:'Solve five short arithmetic puzzles at your own pace.',mount:(r,o)=>mountExtra(r,o,'math')},
   {
@@ -15,7 +18,7 @@ const GAMES = [...arcade,
     title: 'Pattern Pulse',
     chip: 'Fluid IQ • Spatial',
     chipClass: 'chip-sage',
-    desc: 'Spot visual rules across clean 3×3 shape matrices.',
+    desc: 'Pick the shape that completes the grid.',
     mount: mountPatternPulse
   },
   {
@@ -23,7 +26,7 @@ const GAMES = [...arcade,
     title: 'Echo Grid',
     chip: 'Working Memory',
     chipClass: 'chip-sky',
-    desc: 'Recall calm glowing tile sequences—forward or reverse.',
+    desc: 'Watch the lights and repeat their order.',
     mount: mountEchoGrid
   },
   {
@@ -31,7 +34,7 @@ const GAMES = [...arcade,
     title: 'Logic Flip',
     chip: 'Deductive Reasoning',
     chipClass: 'chip-butter',
-    desc: 'Witty short riddles and lateral thinking twists.',
+    desc: 'Follow the clues to solve a riddle.',
     mount: mountLogicFlip
   },
   {
@@ -39,114 +42,68 @@ const GAMES = [...arcade,
     title: 'Number Flow',
     chip: 'Mental Agility',
     chipClass: 'chip-coral',
-    desc: 'Calm pair-sums and quick intuition comparisons.',
+    desc: 'Make pairs that add to a target, or pick the larger answer.',
     mount: mountNumberFlow
   }
-];
+,...islands];
 
-export function renderBrainGym(root) {
-  let activeGameId = null;
-  let cleanupActive = null;
-
-  function clearActive() {
-    if (cleanupActive) {
-      cleanupActive();
-      cleanupActive = null;
-    }
-  }
-
-  function render() {
-    clearActive();
-    const state = getState();
-
-    if (activeGameId) {
-      const game = GAMES.find((g) => g.id === activeGameId);
-      root.innerHTML = `
-        <div class="section-header">
-          <button type="button" class="pill-btn" id="gym-back">&larr; All Brain Games</button>
-          <span class="small muted">Flow Mode: <strong>${state.difficulty}</strong></span>
-        </div>
-        <div class="arena-box" id="gym-arena"></div>
-      `;
-
-      root.querySelector('#gym-back').addEventListener('click', () => {
-        playTap();
-        activeGameId = null;
-        render();
-      });
-
-      const arena = root.querySelector('#gym-arena');
-      const maybeCleanup = game.mount(arena, {
-        markBrainSpark: true,
-        onComplete: () => {
-          // Relaunch a fresh puzzle of the same game or stay ready
-          render();
+export function renderBrainGym(root,{navigate,gameId}={}) {
+  let active=gameId,filter='All',dispose;
+  const q=sel=>root.querySelector(sel);
+  const groups={
+    Memory:['pairs','echo','sail','word'],
+    Focus:['order','odd','ink','maze'],
+    Logic:['light','logic','tower','orchard'],
+    Patterns:['pattern','sequence','wire','mirror'],
+    Numbers:['math','number','signal','slide']
+  };
+  const symbols=['♥','12','◉','☀','⋯','×','◒','▤','?','±'];
+  function draw(){
+    dispose?.();dispose=null;
+    const state=getState(),p=getProgression(),mode=state.rankMode;
+    const level=challengeLevel(mode);
+    if(active){
+      const game=GAMES.find(g=>g.id===active);
+      root.innerHTML=`<div class="db-split"><button class="pill-btn" id="gym-back">All games</button><span class="kicker">${mode} · Level ${p.level}</span></div>
+      <div class="arena-box" id="gym-arena"></div><div class="feedback-note" hidden id="earn" role="status"></div>`;
+      q('#gym-back').onclick=()=>{active=null;draw()};
+      let won=false,helped=false;
+      const arena=q('#gym-arena');
+      arena.addEventListener('click',e=>{if(e.target.closest('[id*=hint],.lake-hint,[data-help]'))helped=true},true);
+      const win=result=>{
+        if(won||!arena.isConnected)return;
+        won=true;
+        recordGameWin({...result,solvedFirstTry:!helped&&result.solvedFirstTry!==false,mode,game:game.id,seasonId:p.season.id});
+        const next=getProgression();
+        const points=next.season.id===p.season.id?next.season.rankedPoints-p.season.rankedPoints:0;
+        const el=q('#earn');el.hidden=false;
+        el.textContent='+'+(next.coins-p.coins)+' Glow · '+getState().daily.solved+'/'+getState().daily.goal+' daily puzzles'+(points?' · +'+points+' RP · '+next.rank.name:'');
+        if(next.ready){
+          const btn=document.createElement('button');btn.className='pill-btn';btn.textContent=next.bossReady?'Take on the boss':'Level trial';btn.onclick=()=>navigate('league',{view:'trial'});el.append(' ',btn);
         }
-      });
-      if (typeof maybeCleanup === 'function') cleanupActive = maybeCleanup;
+      };
+      dispose=game.mount(arena,{markBrainSpark:true,level,win,onComplete:draw});
+      window.scrollTo(0,0);
       return;
     }
-
-    root.innerHTML = `
-      <div class="card-soft">
-        <div class="section-header" style="margin-bottom:8px;">
-          <div>
-            <h1 class="section-title" style="font-size:1.25rem;">Calm Brain Gym</h1>
-            <p class="small muted" style="margin:3px 0 0;">Zero red countdowns. Pick a 60-second spark whenever you feel curious.</p>
-          </div>
-        </div>
-
-        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-top:12px;">
-          <span class="small" style="font-weight:700;">Challenge Flow:</span>
-          <div class="segmented" role="group" aria-label="Challenge difficulty">
-            ${['auto', 'chill', 'balanced', 'stretch']
-              .map(
-                (mode) =>
-                  `<button type="button" class="${state.difficulty === mode ? 'active' : ''}" data-diff="${mode}">${
-                    mode.charAt(0).toUpperCase() + mode.slice(1)
-                  }</button>`
-              )
-              .join('')}
-          </div>
-        </div>
-      </div>
-
-      <div class="gym-grid">
-        ${GAMES.map(
-          (g) => `
-          <button type="button" class="game-card" data-game="${g.id}">
-            <div>
-              <span class="game-chip ${g.chipClass}">${g.chip}</span>
-              <h2 class="game-title">${g.title}</h2>
-              <p class="game-desc">${g.desc}</p>
-            </div>
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
-              <span class="small" style="font-weight:700; color:var(--sage-deep);">Play ~60s</span>
-              <span aria-hidden="true" style="color:var(--sage-deep); font-weight:800;">&rarr;</span>
-            </div>
-          </button>
-        `
-        ).join('')}
-      </div>
-    `;
-
-    root.querySelectorAll('[data-diff]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        playTap();
-        setDifficulty(btn.dataset.diff);
-        render();
-      });
-    });
-
-    root.querySelectorAll('[data-game]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        playTap(btn.dataset.game);
-        activeGameId = btn.dataset.game;
-        render();
-      });
-    });
+    root.innerHTML=`<section class="card game-home">
+      <div class="db-split"><h1 class="section-title">Brain games</h1>${modePicker()}</div>
+      <p class="small muted">${mode==='ranked'?p.rank.name+' · Win for 10 RP, or 20 with no mistakes or hints. Ranked difficulty follows your journey.':'Practise at your pace. Each win counts toward your daily puzzles. Rank stays the same.'}</p>
+      ${mode==='ranked'?'<button class="link" id="standings">Offline league</button>':`<div class="segmented" role="group" aria-label="Difficulty">${['auto','chill','balanced','stretch'].map(v=>`<button data-diff="${v}" class="${state.difficulty===v?'active':''}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</div>`}
+      </section>
+      <div class="filters" role="group" aria-label="Choose games">${['All','New',...Object.keys(groups)].map(key=>`<button data-filter="${key}" aria-pressed="${filter===key}">${key}</button>`).join('')}</div>
+      <div class="gym-grid">${GAMES.map((g,i)=>{
+        if(filter==='New'&&i<10 || groups[filter]&&!groups[filter].includes(g.id))return '';
+        const topic=Object.keys(groups).find(t=>groups[t].includes(g.id));
+        return `<button class="game-card" data-game="${g.id}"><div class="db-split"><span class="tile-mark ${g.chipClass}" aria-hidden="true">${g.glyph||symbols[i]}</span><span class="kicker">${i>=10?'New · ':''}${topic}</span></div>
+          <h2 class="game-title">${g.title}</h2><span class="game-desc">${g.desc}</span></button>`
+      }).join('')}</div>`;
+    if(q('#standings'))q('#standings').onclick=()=>navigate('league');
+    root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{setMode(b.dataset.mode);draw()});
+    root.querySelectorAll('[data-diff]').forEach(b=>b.onclick=()=>{setDifficulty(b.dataset.diff);draw()});
+    root.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;draw()});
+    root.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>{active=b.dataset.game;playTap(active);draw()});
   }
-
-  render();
-  return () => clearActive();
+  draw();
+  return ()=>dispose?.();
 }

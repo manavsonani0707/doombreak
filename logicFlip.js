@@ -1,4 +1,4 @@
-import { getState, markLogicSeen, recordGameWin } from './state.js';
+import { getEffectiveLevel, getState, markLogicSeen, recordGameWin } from './state.js';
 import { playGentleNudge, playTap, playWin } from './sound.js';
 
 import { pickLine } from './mascot.js';
@@ -62,7 +62,7 @@ const LOGIC_DECK = [
   },
   {
     id: 'l8',
-    prompt: 'Box A says "The tea is in here." Box B says "Only one label is true." If exactly ONE label is true, where is the tea?',
+    prompt: 'The tea is in one of two boxes. Box A says "The tea is in here." Box B says "Only one label is true." If exactly ONE label is true, where is the tea?',
     options: ['Box A', 'Box B', 'Neither box', 'Both boxes'],
     answer: 1,
     hint: 'Test if Box A could be true—if Box A is true, what does that make Box B?',
@@ -107,15 +107,30 @@ const LOGIC_DECK = [
   }
 ];
 
-function pickLogicCard() {
+function pickLogicCard(level) {
+  if(level>2 || Math.random()<.45){
+    const a=2+Math.floor(Math.random()*(level+4)), b=a+2+Math.floor(Math.random()*7);
+    const start=Math.floor(Math.random()*7),days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+    const n=a*b+level;
+    const generated=[
+      ['Today is '+days[start]+'. Which day is it in '+n+' days?',days[(start+n)%7],days,'Remove full weeks. Move forward '+(n%7)+' days.'],
+      ['A line has '+n+' people. You are number '+a+' from the front. What number are you from the back?',n-a+1,[n-a,n-a+1,n-a+2,n+a],'Count the people behind you, then include yourself.'],
+      [a+' printers each print '+b+' pages in one minute. How many minutes for '+(a*b*b)+' pages together?',b,[a,b,b+1,a*b],'First work out how many pages all the printers make in a minute.'],
+      ['A jar holds '+n+' marbles. You give away '+b+' and put back '+a+'. How many are in the jar now?',n-b+a,[n-b+a,n+b-a,n+a,n-b],'Subtract what left the jar, then add what came back.'],
+      ['There are '+(a+b)+' bikes and tricycles with '+(2*a+3*b)+' wheels. How many tricycles?',b,[a,b,a+b,b+1],'Count two wheels per vehicle. Each extra wheel means one tricycle.']
+    ];
+    const [prompt,right,pool,hint]=generated[Math.floor(Math.random()*(level<3?4:5))];
+    const options=[right,...pool.filter(v=>v!==right).sort(()=>Math.random()-.5).slice(0,3)].sort(()=>Math.random()-.5);
+    return {id:'generated-'+prompt,prompt,options,answer:options.indexOf(right),hint,explanation:hint+' Answer: '+right+'.'};
+  }
   const seen = getState().seenLogicIds || [];
   const unseen = LOGIC_DECK.filter((c) => !seen.includes(c.id));
   const pool = unseen.length > 0 ? unseen : LOGIC_DECK;
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
-export function mountLogicFlip(container, { onComplete, markBrainSpark = true } = {}) {
-  let card = pickLogicCard();
+export function mountLogicFlip(container, { onComplete, markBrainSpark = true, win = recordGameWin, level = getEffectiveLevel() } = {}) {
+  let card = pickLogicCard(level);
   let solved = false;
   let attempts = 0;
   let showHint = false;
@@ -126,7 +141,7 @@ export function mountLogicFlip(container, { onComplete, markBrainSpark = true } 
       <div class="arena-top">
         <div>
           <span class="game-chip chip-butter">Logic Flip</span>
-          <div class="small muted">Take your time—spot the hidden twist</div>
+          <div class="small muted">Read the clues. Tap the one answer that fits.</div>
         </div>
         <div style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" class="pill-btn" id="lf-new">Change riddle</button>
@@ -148,13 +163,14 @@ export function mountLogicFlip(container, { onComplete, markBrainSpark = true } 
 
     container.querySelector('#lf-new').onclick=()=>{
       if(solved)return;
-      card=LOGIC_DECK[(LOGIC_DECK.indexOf(card)+1)%LOGIC_DECK.length];
+      const next=pickLogicCard(level);
+      card=next.id===card.id ? LOGIC_DECK[(LOGIC_DECK.indexOf(card)+1)%LOGIC_DECK.length] : next;
       attempts=0; showHint=false; render();
     };
     container.querySelector('#lf-hint-btn').addEventListener('click', () => {
       playTap('hint');
       if(solved)return;
-      showHint = true;
+      attempts++;showHint = true;
       render();
     });
 
@@ -167,7 +183,7 @@ export function mountLogicFlip(container, { onComplete, markBrainSpark = true } 
           btn.classList.add('correct');
           playWin();
           markLogicSeen(card.id);
-          recordGameWin({
+          win({
             axis: 'logic',
             solvedFirstTry: attempts === 0,
             markBrainSpark

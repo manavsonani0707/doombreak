@@ -1,3 +1,6 @@
+import {autoBackup} from './online.js';
+import {STORAGE_KEY,SESSION} from './state.js';
+import {renderLeague} from './league.js';
 import {interfaceLanguages,pref,save,tr,applyInterface} from './interface.js';
 import {getState,toggleSound,setPreferences,subscribe,todayKey,recordAttempt,rate,countTasks,storageAvailable} from './state.js';
 import {playTap} from './sound.js';
@@ -82,7 +85,7 @@ async function notify(reg,test=false){
  });
 }
 $('looks').onclick=()=>{
- show(tr(3),`<p class="small muted">DoomBreak · Release 13</p><label>${tr(13)} <select id="ui-language">${Object.entries(interfaceLanguages).map(([id,name])=>`<option value="${id}">${name}</option>`).join('')}</select></label><p class="small muted">Navigation and common controls are translated; puzzle content remains English.</p><p><label><input type="checkbox" id="show-frosta"> ${tr(14)}</label></p><p><label><input type="checkbox" id="calm-motion"> ${tr(15)}</label></p><button class="pill-btn" id="settings-sound">${tr(getState().soundEnabled?5:6)}</button><h3>Theme</h3><div class="looks">${Object.entries(themes).map(([id,label])=>`<button class="choice-btn" data-look="${id}"><i></i>${label}</button>`).join('')}</div><p class="small muted">System follows your device. Match world changes the colors when you switch worlds.</p>
+ show(tr(3),`<p class="small muted">DoomBreak · Release 14</p><label>${tr(13)} <select id="ui-language">${Object.entries(interfaceLanguages).map(([id,name])=>`<option value="${id}">${name}</option>`).join('')}</select></label><p class="small muted">Navigation and common controls are translated; puzzle content remains English.</p><p><label><input type="checkbox" id="show-frosta"> ${tr(14)}</label></p><p><label><input type="checkbox" id="calm-motion"> ${tr(15)}</label></p><button class="pill-btn" id="settings-sound">${tr(getState().soundEnabled?5:6)}</button><h3>Theme</h3><div class="looks">${Object.entries(themes).map(([id,label])=>`<button class="choice-btn" data-look="${id}"><i></i>${label}</button>`).join('')}</div><p class="small muted">System follows your device. Match world changes the colors when you switch worlds.</p>
  <h3>Update alerts</h3><p id="alert-status" aria-live="polite" class="small"></p>
  <button id="alerts" class="pill-btn primary">Enable alerts</button>
  <button id="test-alert" class="pill-btn" hidden>Test alert</button>`);
@@ -110,7 +113,8 @@ document.addEventListener('frosta-miss',e=>{
 const {guide,chat}=setupFrosta({show,navigate,suggest:()=>misses>=2?difficulty:''});
 $('guide').onclick=guide;
 $('sound-toggle').onclick=()=>{toggleSound();playTap('hero',getState().heroId)};
-function navigate(next){
+function navigate(next,opts={}){
+ if($('bubble')&&(next!=='today'||cleanup))$('bubble').hidden=true;
  cleanup?.();
  route=next;
  document.querySelectorAll('[data-route]').forEach(b=>{
@@ -118,7 +122,7 @@ function navigate(next){
    b.classList.toggle('active',active);
    if(active)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');
  });
- cleanup=({today:renderToday,gym:renderBrainGym,garden:renderMindGarden})[route](main,{navigate,guide,chat});
+ cleanup=({today:renderToday,gym:renderBrainGym,garden:renderMindGarden,league:renderLeague})[route](main,{navigate,guide,chat,...opts});
  window.scrollTo(0,0);
 }
 document.querySelectorAll('[data-route]').forEach(b=>b.onclick=()=>{playTap();navigate(b.dataset.route)});
@@ -238,14 +242,15 @@ subscribe(s=>{
 });
 function rollover(){
  const s=getState();
- if(prior.daily.date===s.daily.date)return;
+ if(prior.daily.date===s.daily.date&&prior.progression.season.id===s.progression.season.id)return;
  prior=snapshot(s);
- if(route!=='gym'&&modal.classList.contains('hidden'))navigate(route);
+ if(route!=='gym'&&modal.classList.contains('hidden')&&!document.querySelector('.contest,.db-online'))navigate(route);
 }
 setInterval(rollover,15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollover()});
-window.addEventListener('storage',e=>{if(e.key==='mindsip_state_v1' && e.newValue && document.hidden) location.reload()});
-appearance();navigate(route);schedule();
+window.addEventListener('storage',e=>{if(e.key===SESSION||e.key===STORAGE_KEY && e.newValue && document.hidden) location.reload()});
+appearance();const initial=sessionStorageSafeRoute();navigate(initial,initial==='league'?{view:'online'}:{});schedule();autoBackup();
+function sessionStorageSafeRoute(){try{const back=sessionStorage.getItem('league-back');sessionStorage.removeItem('league-back');if(back)return 'league'}catch{}return 'today'}
 
 const install = $('install');
 let invitation;

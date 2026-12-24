@@ -12,7 +12,7 @@ function shuffle(arr) {
 }
 
 function buildPairPuzzle(level) {
-  const target = level === 1 ? 15 + Math.floor(Math.random() * 10) : 24 + Math.floor(Math.random() * 26);
+  const target = level === 1 ? 15 + Math.floor(Math.random() * 10) : 16 + level*6 + Math.floor(Math.random() * (14+level));
   const a1 = 3 + Math.floor(Math.random() * (target - 6));
   const b1 = target - a1;
 
@@ -27,19 +27,19 @@ function buildPairPuzzle(level) {
 }
 
 function buildComparePuzzle(level) {
-  const baseA = level === 1 ? 12 + Math.floor(Math.random() * 9) : 16 + Math.floor(Math.random() * 18);
-  const mulA = 3 + Math.floor(Math.random() * 5);
+  const baseA = level === 1 ? 12 + Math.floor(Math.random() * 9) : 12 + 3*level + Math.floor(Math.random() * 18);
+  const mulA = 3 + Math.floor(Math.random() * (4+level));
   const valA = baseA * mulA;
 
   const offset = (Math.random() > 0.5 ? 1 : -1) * (3 + Math.floor(Math.random() * 9));
   const valB = valA + offset;
-  const mulB = 3 + Math.floor(Math.random() * 5);
+  const mulB = 3 + Math.floor(Math.random() * (4+level));
   let baseB = Math.max(4, Math.round(valB / mulB));
   if(baseB*mulB===valA)baseB++;
   const actualB = baseB * mulB;
 
-  const eqA = `${baseA} × ${mulA}`;
-  const eqB = `${baseB} × ${mulB}`;
+  const eqA = level>3 ? `${baseA-3} × ${mulA} + ${3*mulA}` : `${baseA} × ${mulA}`;
+  const eqB = level>5 ? `${baseB+2} × ${mulB} − ${2*mulB}` : `${baseB} × ${mulB}`;
 
 
 
@@ -53,8 +53,7 @@ function buildComparePuzzle(level) {
   };
 }
 
-export function mountNumberFlow(container, { onComplete, markBrainSpark = true } = {}) {
-  const level = getEffectiveLevel();
+export function mountNumberFlow(container, { onComplete, markBrainSpark = true, win = recordGameWin, level = getEffectiveLevel() } = {}) {
   const useCompare = Math.random() > 0.5;
 
   if (useCompare) {
@@ -70,7 +69,7 @@ export function mountNumberFlow(container, { onComplete, markBrainSpark = true }
         </div>
         <button type="button" class="pill-btn" id="nf-hint-btn">Show hint</button>
       </div>
-      <div class="feedback-note" id="nf-hint" hidden>Work out both expressions one step at a time. Multiply first, then compare the two answers.</div>
+      <div class="feedback-note" id="nf-hint" hidden>Work out both expressions one step at a time. Multiply first. The first result is ${puz.valA}. Is the second larger?</div>
 
       <div class="choice-stack" style="margin-top:18px;">
         <button type="button" class="choice-btn" data-side="A" style="text-align:center; font-size:1.25rem; font-family:var(--font-display);">${puz.eqA}</button>
@@ -87,7 +86,7 @@ export function mountNumberFlow(container, { onComplete, markBrainSpark = true }
           solved = true;
           btn.classList.add('correct');
           playWin();
-          recordGameWin({
+          win({
             axis: 'agility',
             solvedFirstTry: attempts === 0,
             markBrainSpark
@@ -136,7 +135,7 @@ export function mountNumberFlow(container, { onComplete, markBrainSpark = true }
       </div>
       <p class="small muted">Tap two numbers. Keep a pair if they add up to ${puz.target}; otherwise try another pair.</p>
       <button type="button" class="pill-btn" id="nf-hint-btn">Show hint</button>
-      <div class="feedback-note" id="nf-hint" hidden>For each number, think: ${puz.target} minus this number. Look for that answer among the other bubbles.</div>
+      <div class="feedback-note" id="nf-hint" hidden>${selectedIndices.length?'Look for '+(puz.target-puz.bubbles[selectedIndices[0]])+'. If it is missing, tap your first number to put it back.':'Subtract a bubble from '+puz.target+'. Look for the answer in another bubble.'}</div>
 
       <div class="bubble-grid">
         ${puz.bubbles
@@ -185,7 +184,7 @@ export function mountNumberFlow(container, { onComplete, markBrainSpark = true }
 
           if (pairsFound >= 2) {
             playWin();
-            recordGameWin({
+            win({
               axis: 'agility',
               solvedFirstTry: mistakes === 0,
               markBrainSpark

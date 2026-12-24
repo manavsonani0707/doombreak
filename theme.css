@@ -1181,3 +1181,116 @@ body:has(#modal-root:not(.hidden)) #frost,body:has(#review:not([hidden])) #frost
 .lake-board button:disabled{opacity:.5}
 .lake-board button[aria-pressed=true]{color:#603b00;background:#ffdc78;box-shadow:0 0 14px #ffd25855}
 .lake-board+p{min-height:2em;text-align:center}
+
+/* Journey and league */
+.app-main [hidden],.modal-card [hidden]{display:none!important}
+.bottom-nav{grid-template-columns:repeat(4,minmax(0,1fr));max-width:610px}
+.nav-btn{padding-inline:4px;min-width:0}
+.db-split,.play-tools,.league-tabs,.filters,.rank-row,.cup-list,.level-rail{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.db-split{justify-content:space-between}
+#league-content{display:grid;gap:16px;min-width:0}
+#league-content>*{min-width:0}
+.db-journey h2,.game-home h1,#league-content :is(h1,h2),.arena-box h2{font:700 clamp(1.35rem,4vw,1.7rem)/1.2 var(--font-display);margin:3px 0}
+.db-journey h2 small{font-size:1rem;color:var(--muted)}
+.league-hero h1,.season-view h1{font-size:clamp(1.6rem,4vw,2.2rem)!important;letter-spacing:-.04em}
+.league-hero{display:flex;gap:clamp(12px,3vw,28px);align-items:center;background:linear-gradient(115deg,var(--sage-soft),transparent),var(--surface)}
+.league-hero>div:last-child{flex:1}
+.crest{display:block;width:clamp(76px,17vw,126px);margin:6px auto;filter:drop-shadow(0 6px 5px #101b341d)}
+.db-journey progress,.league-hero progress{display:block;width:100%;max-width:100%;margin:12px 0;height:9px}
+.wallet{padding:8px 12px;border-radius:12px;background:#ffda8333;color:var(--butter);font-variant-numeric:tabular-nums}
+.day-clear{font-weight:700;color:var(--sage-deep);text-align:center;padding-block:6px}
+.league-tabs,.filters{gap:5px}
+.league-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--surface);padding:5px;border:1px solid var(--border);border-radius:16px}
+.league-tabs button,.filters button{font-weight:700;font-size:.92rem;min-height:44px;border-radius:12px;color:var(--muted);padding-inline:10px}
+.league-tabs button[aria-pressed=true],.filters button[aria-pressed=true]{color:var(--on);background:var(--sage)}
+.bot-row,.rank-row,.calendar-scroll>div,.online-row{padding-block:14px;border-bottom:1px solid var(--border)}
+.rank-row b{flex:1}
+.rank-row span,.level-rail>div{padding:8px;background:var(--surface-soft);border-radius:10px;text-align:center}
+.level-rail{margin-block:18px}
+.level-rail>div{flex:1;padding-block:16px;font-weight:700}
+.level-rail>div:last-child{box-shadow:inset 0 0 0 2px var(--butter)}
+#league-content summary{cursor:pointer;font-weight:700;padding-block:14px}
+.calendar-scroll,.cup-list{max-height:48vh;overflow:auto;overscroll-behavior:contain}
+.cup-list span{padding:9px 14px;background:var(--sage-soft);border-radius:10px;font-weight:700}
+.arena-box,.game-card{min-width:0;color:var(--ink)}
+.game-card{display:grid;grid-template-rows:auto auto 1fr;justify-content:stretch;gap:7px;min-height:154px}
+.game-card .game-title,.game-card .game-desc{margin:0}
+.game-card .game-desc{line-height:1.45;font-size:.94rem}
+.tile-mark{border-radius:13px;display:grid;place-items:center;width:46px;height:46px;font-size:1.5rem;font-weight:bold;font-family:var(--font-display)}
+.game-card:hover .tile-mark{transform:translateY(-2px)}
+.filters{justify-content:flex-start}
+.game-home .segmented{flex-wrap:wrap}
+.choices,.answers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px auto}
+.answers .choice-btn{text-align:center;min-height:60px;font-size:1.16rem}
+.riddle{font:700 clamp(1.2rem,4vw,1.6rem)/1.5 var(--font-display);text-align:center;margin:18px auto;overflow-wrap:anywhere}
+.arena-box p{line-height:1.5}
+.nudge,.arena-box [role=status]{min-height:1.6em;font-weight:600;color:var(--sage-deep)}
+#earn{margin-top:0}
+#earn button{margin-left:8px}
+.puzzle-grid,.mirror-source{display:grid;grid-template-columns:repeat(var(--size),minmax(0,1fr));gap:clamp(3px,.9vw,7px);max-width:396px;margin:18px auto}
+.puzzle-grid button,.mirror-source i{display:grid;place-items:center;aspect-ratio:1;min-height:0;padding:0;border-radius:10px;background:var(--surface-soft);color:var(--ink);border:1px solid var(--border);font-size:clamp(1.2rem,5vw,1.65rem);font-weight:700}
+.puzzle-grid button:hover{border-color:var(--sage)}
+.mirror-source{max-width:145px;gap:3px}
+.mirror-source i{border-radius:5px}
+.puzzle-grid .wall{background:var(--border);border:0;border-radius:4px}
+.puzzle-grid .path{background:transparent}
+.puzzle-grid .goal{color:var(--butter)}
+.puzzle-grid .placed,.lake-board .face-up{background:var(--sage-soft);color:var(--sage-deep)}
+.puzzle-grid .pipe{font:400 clamp(1.8rem,7vw,3.6rem)/1 monospace}
+.puzzle-grid .gap{opacity:.2}
+.puzzle-grid .shaded{background:var(--border);opacity:.57}
+.puzzle-grid .spelled{aspect-ratio:auto;padding-block:16px;font-size:1rem}
+.puzzle-grid .rod{display:flex;align-items:center;flex-direction:column-reverse;aspect-ratio:auto;min-height:215px;gap:4px;padding:10px 4px}
+.puzzle-grid .rod small{order:-1;font-size:1rem}
+.rod i{font:700 1rem/1.6 var(--font-display);color:var(--surface);background:var(--ink);border-radius:6px}
+.puzzle-grid .lit,.mirror-source i.lit,.level-rail .lit,.rank-row .lit,.lake-board .face-up:disabled{background:var(--sage);color:var(--on);opacity:1}
+.ink-sample{display:block;max-width:380px;font-size:2.3rem;background:#101728;border-radius:15px;text-align:center;margin:15px auto;padding:20px}
+.app-main .clue,.modal-card .clue{outline:3px solid var(--butter);outline-offset:-3px;box-shadow:0 0 0 2px var(--surface)}
+.db-online input{width:100%;color:var(--ink);background:var(--surface-soft);padding:12px;border-radius:12px;border:1px solid var(--border);font-size:1rem;margin-block:10px}
+.db-online code{overflow-wrap:anywhere;user-select:all}
+.db-online table{width:100%;text-align:left;border-spacing:0 10px;font-variant-numeric:tabular-nums;font-size:.9rem}
+.db-online td{overflow-wrap:anywhere}
+.db-online small{display:block;line-height:1.55}
+.db-online a{color:var(--sage-deep)}
+body:has(#gym-arena,.contest) #frost{width:42px;height:42px;animation:none;bottom:calc(80px + env(safe-area-inset-bottom));right:8px}
+body:has(#gym-arena,.contest) #bubble{display:none}
+@media(max-width:600px){
+ .league-tabs button{font-size:.84rem;padding-inline:0}
+ .game-card{min-height:120px}
+ .filters button{padding-inline:9px;font-size:.85rem}
+ .level-rail,.rank-row{gap:5px}
+ .db-journey .db-split{gap:6px}
+ .league-hero .crest{width:68px}
+ .league-hero .kicker{font-size:.64rem}
+ .nav-btn{font-size:.72rem}
+ .game-home .segmented button{padding-inline:9px}
+ .db-online table{font-size:.78rem}
+}
+@media(max-width:370px){.bottom-nav .nav-btn{font-size:11px}.level-rail>div{padding-inline:4px}}
+.db-online .league-line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding:15px;margin:12px 0;border-radius:12px;background:var(--sage-soft)}
+.db-online .player-key{display:block;padding:16px;margin-bottom:16px;background:var(--surface-soft);border-radius:12px}
+.db-online select{width:auto}
+.db-online button.bot-row{width:100%}
+.db-online label{display:block;margin-block:15px;font-weight:600}
+.db-online h2{padding-top:18px}
+.db-online [role=status]:empty{display:none}
+.db-online .answers [aria-pressed=true]{box-shadow:0 0 0 3px var(--sage)}
+.db-online p{line-height:1.55}
+.db-online .link{margin-block:8px}
+.db-online .pill-btn{margin-block:4px}
+.db-online .local-save{margin-block:10px;border-block:1px solid var(--border)}
+.db-online .kicker{margin-block:12px}
+@media(max-width:400px){.puzzle-grid .pipe{font-size:1.6rem}.db-online h1{overflow-wrap:anywhere}}
+/* On compact screens leave a separate floating space for Frosta beside the nav. */
+@media(max-width:940px){
+ html:not([data-hide-frosta]) .bottom-nav{left:calc(50% - 28px);width:calc(100% - 74px);bottom:calc(12px + env(safe-area-inset-bottom))}
+ html:not([data-hide-frosta]) body #frost{right:max(8px,calc(50% - 329px));bottom:calc(14px + env(safe-area-inset-bottom));width:46px;height:46px;z-index:41;animation:float-compact 4s ease-in-out infinite}
+ @keyframes float-compact{50%{transform:translateY(-5px) rotate(-4deg)}}
+ html[data-calm-motion] body #frost{animation:none}
+ #bubble{bottom:calc(100% + 12px);font-size:.76rem}
+}
+@media(max-width:940px) and (prefers-reduced-motion:reduce){html body #frost{animation:none!important}}
+@media(max-width:390px){
+ .bottom-nav .nav-btn{font-size:11px;line-height:1.15;padding:4px 1px;white-space:normal;overflow-wrap:anywhere}
+ .bottom-nav{border-radius:22px}
+}

@@ -2,12 +2,11 @@ import { getEffectiveLevel, recordGameWin } from './state.js';
 import { playGentleNudge, playTap, playTile, playWin } from './sound.js';
 import { pickLine } from './mascot.js';
 
-export function mountEchoGrid(container, { onComplete, markBrainSpark = true } = {}) {
-  const level = getEffectiveLevel();
-  const gridSize = level === 1 ? 3 : 4;
+export function mountEchoGrid(container, { onComplete, markBrainSpark = true, win = recordGameWin, level = getEffectiveLevel() } = {}) {
+  const gridSize = level === 1 ? 3 : level<7 ? 4 : 5;
   const totalCells = gridSize * gridSize;
-  const seqLength = level === 1 ? 4 : level === 2 ? 5 : 5;
-  const reverseMode = level >= 3;
+  const seqLength = Math.min(10,4+Math.floor(level/2));
+  const reverseMode = level >= 3 && (level%2===1||Math.random()<0.5);
 
   const sequence = [];
   while (sequence.length < seqLength) {
@@ -34,7 +33,7 @@ export function mountEchoGrid(container, { onComplete, markBrainSpark = true } =
           <span class="game-chip chip-sky">Echo Grid</span>
           <div class="small muted">${
             reverseMode
-              ? 'Stretch mode: tap the glowing tiles in <strong>REVERSE</strong> order'
+              ? 'Tap the glowing tiles in <strong>REVERSE</strong> order'
               : 'Watch the calm glow, then tap the tiles in the same order'
           }</div>
         </div>
@@ -57,7 +56,15 @@ export function mountEchoGrid(container, { onComplete, markBrainSpark = true } =
       playSequence();
     });
     container.querySelector('#eg-hint-btn').addEventListener('click', () => {
-      container.querySelector('#eg-hint').hidden = false;
+      if(phase==='won')return;
+      const hint=container.querySelector('#eg-hint');
+      hint.hidden=false;
+      attempts++;
+      if(phase==='recalling'){
+        const next=sequence[reverseMode?seqLength-userStep-1:userStep];
+        container.querySelectorAll('.echo-tile')[next].classList.add('clue');
+        hint.textContent='Tap the outlined tile next.';
+      }else hint.textContent='Watch the lights first. Tap Show hint during your turn to see the next tile.';
       playTap('hint');
     });
 
@@ -74,7 +81,7 @@ export function mountEchoGrid(container, { onComplete, markBrainSpark = true } =
     if (status) status.textContent = 'Watch closely...';
 
     const tiles = container.querySelectorAll('.echo-tile');
-    tiles.forEach((t) => t.classList.remove('lit', 'picked', 'miss'));
+    tiles.forEach((t) => t.classList.remove('lit', 'picked', 'miss','clue'));
 
     sequence.forEach((cellIndex, step) => {
       const t1 = setTimeout(() => {
@@ -108,6 +115,7 @@ export function mountEchoGrid(container, { onComplete, markBrainSpark = true } =
 
   function handlePick(tile) {
     if (phase !== 'recalling') return;
+    container.querySelectorAll('.clue').forEach(t=>t.classList.remove('clue'));
     const idx = Number(tile.dataset.i);
     const expectedList = reverseMode ? [...sequence].reverse() : sequence;
     const expected = expectedList[userStep];
@@ -120,7 +128,7 @@ export function mountEchoGrid(container, { onComplete, markBrainSpark = true } =
       if (userStep === expectedList.length) {
         phase = 'won';
         playWin();
-        recordGameWin({
+        win({
           axis: 'memory',
           solvedFirstTry: attempts === 0,
           markBrainSpark
@@ -144,6 +152,7 @@ export function mountEchoGrid(container, { onComplete, markBrainSpark = true } =
       }
     } else {
       attempts += 1;
+      phase='watching';
       tile.classList.add('miss');
       document.dispatchEvent(new CustomEvent('frosta-miss',{detail:'echo'}));
           playGentleNudge();

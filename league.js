@@ -1,0 +1,149 @@
+import {getState,getProgression,setMode,botVictory,passLevel} from './state.js';
+import {seasonRank,seasonSchedule,seasonName,tiers,threshold} from './journey.js';
+import {trial,levelDeck} from './trials.js';
+import {playTap,playWin,playGentleNudge} from './sound.js';
+import {onlinePanel} from './online.js';
+
+export const crest=`<svg class="crest" viewBox="0 0 120 120" aria-hidden="true">
+ <path fill="#294574" d="M60 3 109 25 105 80 60 116 15 80 11 25Z"/>
+ <path fill="#78e2bd" d="M60 9 103 29 99 77 60 109 21 77 17 29Z"/>
+ <path fill="#126558" d="M60 17 95 34 92 73 60 100 28 73 25 34Z"/>
+ <path fill="#19474c" d="M60 17 95 34 92 73 60 100Z"/>
+ <path fill="#ffdb7c" d="m60 25 9 20 22 4-16 16 4 22-19-11-19 11 4-22-16-16 22-4Z"/>
+ <path fill="#efa94d" d="M60 25v51l19 11-4-22 16-16-22-4Z"/>
+ <path fill="#fff8cd" d="m60 39 5 12 12 2-9 9 2 12-10-6-11 6 3-12-9-9 12-2Z"/>
+</svg>`;
+
+export function journeyCard(){
+  const p=getProgression();
+  return `<section class="card db-journey">
+    <div class="db-split"><div><div class="kicker">Your journey</div><h2>Level ${p.level} <small>/ 500</small></h2></div>
+    <strong class="wallet"><span aria-hidden="true">✦</span> ${p.coins} Glow</strong></div>
+    <progress value="${p.progress}" max="100" aria-label="Progress to the next trial"></progress>
+    <div class="db-split"><span class="small muted">${p.level===500?'Journey complete':p.ready?(p.bossReady?'Boss ready':'Trial ready')+' · Level '+(p.level+1):p.nextLevelXp+' XP to your next trial · Boss at '+p.nextBoss}</span>
+    <div class="play-tools">${p.ready?'<button class="pill-btn primary" data-go="trial">Play now</button>':''}
+    <button class="pill-btn" data-go="season">Season</button></div></div></section>`;
+}
+export function modePicker(){
+  return `<div class="segmented" role="group" aria-label="Play mode">${['normal','ranked'].map(v=>`<button data-mode="${v}" aria-pressed="${v===getState().rankMode}" class="${v===getState().rankMode?'active':''}">${v==='normal'?'Normal':'Ranked'}</button>`).join('')}</div>`;
+}
+const bots=['Pip','Nova','Zenith'];
+const cups=['Brook Cup','Ridge Cup','Summit Cup'];
+export function renderLeague(root,{navigate,view='league'}){
+  let dispose;
+  const q=selector=>root.querySelector(selector);
+  function draw(page){
+    dispose?.();dispose=null;
+    const s=getState(), p=getProgression(), season=seasonSchedule(), rank=p.rank;
+    const tabs=[['league','League'],['trial','Levels'],['season','Season'],['online','Online']];
+    root.innerHTML=`<nav class="league-tabs" aria-label="League menu">${tabs.map(([id,name])=>`<button data-section="${id}" aria-pressed="${id===page}">${name}</button>`).join('')}</nav><div id="league-content"></div>`;
+    root.querySelectorAll('[data-section]').forEach(b=>b.onclick=()=>draw(b.dataset.section));
+    const panel=q('#league-content');
+    if(page==='online'){dispose=onlinePanel(panel);return}
+    if(page==='season'){
+      panel.innerHTML=`<section class="card season-view"><div class="kicker">Current season · India time</div>
+      <h1>${season.name}</h1><p>${season.start} – ${season.end}</p>
+      <div class="feedback-note"><b>Next up · ${season.nextName}</b><br>Starts ${season.nextStart} at midnight IST</div>
+      <p>Every two months your competitive ranks start over at Seed 1. Your journey, trophies, coins and worlds stay with you.</p>
+      <h2>Rank divisions</h2>
+      ${tiers.map(([name,n])=>`<div class="rank-row"><b>${name}</b>${Array.from({length:n},(_,k)=>`<span class="${rank.name===name+' '+(k+1)?'lit':''}">${k+1}</span>`).join('')}</div>`).join('')}
+      <p class="small muted">40 ranked points per division. Your local rank is ${rank.name}.</p>
+      <details><summary>Season calendar · 20 years</summary><div class="calendar-scroll">${Array.from({length:120},(_,i)=>{const it=seasonSchedule(new Date(),i);return `<div><b>${it.name}</b><br>${it.start} – ${it.end}</div>`}).join('')}</div></details>
+      ${s.progression.past.length?`<details><summary>Past local seasons</summary>${s.progression.past.map(it=>`<p>${seasonName(it.id)} · ${seasonRank(it.points).name} · ${it.wins} wins</p>`).join('')}</details>`:''}</section>`;
+      return;
+    }
+    if(page==='trial'){
+      const dest=p.level+1;
+      const start=Math.floor((Math.min(499,p.level)-1)/5)*5+1;
+      panel.innerHTML=`${journeyCard()}<section class="card">
+      <div class="kicker">Chapter ${Math.ceil(start/5)} of 100</div><h1>${p.level===500?'All guardians defeated':dest%5===0?'Guardian of level '+dest:'Next stop · Level '+dest}</h1>
+      <div class="level-rail">${Array.from({length:5},(_,k)=>`<div class="${start+k<=p.level?'lit':''}">${start+k===p.level?'You':start+k}${k===4?' ★':''}</div>`).join('')}</div>
+      <p>${p.level===500?'All 500 levels complete.':dest%5===0?'Boss round! Review previous skills and solve three harder questions. You can miss once.':'Answer two questions to level up. You can retry as often as you like.'}</p>
+      <p class="small muted">Each new daily target earns 12 XP. Finish all three for 10 more. At 46 XP a day, the path takes 1,095 full days. Extra XP waits for you if a trial takes longer.</p>
+      <button class="pill-btn primary" id="start-trial">${p.ready?'Enter level '+dest:'Practice a trial'}</button>
+      <details><summary>All 100 boss levels</summary><div class="calendar-scroll">${Array.from({length:100},(_,k)=>{const n=(k+1)*5;return `<div>Guardian ${n} · ${n<=p.level?'Cleared':threshold(n)+' XP'}</div>`}).join('')}</div></details></section>`;
+      const begin=()=>play(panel,{level:Math.min(500,dest),practice:!p.ready,back:()=>draw('trial')});
+      q('#start-trial').onclick=begin;
+      root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>b.dataset.go==='trial'?begin():draw('season'));
+      return;
+    }
+    panel.innerHTML=`<section class="card league-hero"><div>${crest}</div><div><div class="kicker">Offline league · ${season.name}</div>
+      <h1>${rank.name}</h1><b>${p.season.rankedPoints} RP · ${p.season.rankedWins} ranked wins</b>
+      <progress value="${rank.next?40-rank.left:40}" max="40" aria-label="Current division"></progress>
+      <div class="small">${rank.next?rank.left+' RP to '+rank.next:'Highest division reached'}</div></div>
+    </section>
+    <section class="card"><div class="db-split"><h2>Play a bot</h2>${modePicker()}</div>
+    <p class="small muted">Seven questions. One guess each. Outscore the bot to win its cup. ${s.rankMode==='ranked'?'Wins earn 10–20 local rank points (RP).':'Normal keeps your rank unchanged.'}</p>
+    ${bots.map((name,i)=>`<div class="db-split bot-row"><div><b>${name} · ${['Easy','Tricky','Expert'][i]}</b><br><small>${cups[i]} ${s.progression.cups['bot'+i]?'✓':''}</small></div><button class="pill-btn" data-bot="${i}">Challenge</button></div>`).join('')}
+    <button class="link" id="real">Play online with people</button></section>
+    <section class="card"><div class="db-split"><h2>Trophy shelf</h2><b>${Object.keys(s.progression.cups).length} won</b></div>
+      <div class="cup-list"></div>
+      <p class="small muted">Win your first ranked game, beat a bot, clear a boss or try all 20 games. Earn each cup once. Rank rewards renew each season.</p>
+      <p class="small">${Object.keys(s.played||{}).length} / 20 games won · ${s.progression.botWins||0} bots beaten · ${p.coins} Glow coins</p>
+      <button class="pill-btn" id="arcade">Browse games</button>
+    </section>`;
+    for(const cup of Object.values(s.progression.cups).reverse()){
+      const label=document.createElement('span');label.textContent='★ '+cup.title;label.title=cup.date;q('.cup-list').append(label)
+    }
+    q('#arcade').onclick=()=>navigate('gym');
+    q('#real').onclick=()=>draw('online');
+    root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{setMode(b.dataset.mode);draw('league')});
+    root.querySelectorAll('[data-bot]').forEach(b=>b.onclick=()=>play(panel,{bot:+b.dataset.bot,mode:s.rankMode,level:p.level,back:()=>draw('league')}));
+  }
+  draw(view);
+  return ()=>dispose?.();
+}
+
+function play(panel,{level,bot,mode,practice,back}){
+  const duel=bot!==undefined, boss=!duel&&level%5===0;
+  const title=duel?bots[bot]+' · '+mode:(practice?'Practice · ':'')+(boss?'Guardian ':'Level ')+level;
+  const deck=duel?Array.from({length:7},(_,i)=>trial(level+bot*20,i+Math.floor(Math.random()*12),bot)):levelDeck(level);
+  const seasonId=getProgression().season.id;
+  let index=0,correct=0,opponent=0;
+  const q=s=>panel.querySelector(s);
+  function draw(){
+    const card=deck[index];
+    panel.innerHTML=`<section class="card contest">
+      <div class="db-split"><span class="kicker">${title}</span><button class="link" id="leave">Leave</button></div>
+      <div class="db-split"><strong>${index+1} / ${deck.length} · ${card.topic}</strong>${duel?'You '+correct+' · '+bots[bot]+' '+opponent:'Correct '+correct}</div>
+      <p class="riddle">${card.question}</p>
+      <div class="answers">${card.choices.map((x,k)=>`<button class="choice-btn" data-answer="${k}">${x}</button>`).join('')}</div>
+      <button class="pill-btn" id="hint">Show hint</button><p role="status"></p>
+      <button class="pill-btn primary" id="next" hidden>Next</button></section>`;
+    q('#leave').onclick=back;
+    q('#hint').onclick=()=>{q('[role=status]').textContent=card.hint;playTap('hint')};
+    const answers=panel.querySelectorAll('[data-answer]');
+    answers.forEach(b=>b.onclick=()=>{
+      if(b.disabled)return;
+      answers.forEach(a=>a.disabled=true);
+      const right=+b.dataset.answer===card.answer;
+      answers[card.answer].classList.add('correct');
+      if(right){correct++;playTap()}else{playGentleNudge();b.classList.add('gentle-wrong')}
+      const rival=duel&&Math.random()<[.35,.60,.83][bot];
+      if(rival)opponent++;
+      q('#hint').hidden=true;
+      q('[role=status]').textContent=(right?'Correct! ':'Answer · '+card.choices[card.answer]+'. ')+card.hint+(duel?' '+bots[bot]+(rival?' scored.':' missed.'):'');
+      index++;
+      const end=index===deck.length||(!duel&&index-correct>(boss?1:0));
+      const next=q('#next');next.hidden=false;next.textContent=end?'Show result':'Next';
+      if(end){
+        const won=duel?correct>opponent:correct>=deck.length-(boss?1:0);
+        let reward='';
+        if(won){
+          playWin();
+          if(duel){botVictory(bot,mode,seasonId);reward=cups[bot]+' earned · '+(mode==='ranked'&&seasonId===getProgression().season.id?'+'+(10+5*bot)+' RP':'Rank unchanged')}
+          else if(!practice&&passLevel(level))reward='Level '+level+' unlocked · +'+(boss?50:5)+' Glow';
+          else reward='Practice complete';
+        }
+        next.onclick=()=>{
+          panel.innerHTML=`<section class="card contest">${crest}<h1>${won?'Well played!':duel&&correct===opponent?'Draw':'Try again'}</h1>
+            <p>${duel?'You '+correct+' · '+bots[bot]+' '+opponent:correct+' correct out of '+index} · ${title}</p>
+            <p>${reward||'Your current progress is safe.'}</p><button class="pill-btn primary">${duel?'Back to League':'Back to Levels'}</button></section>`;
+          q('button').onclick=back;
+        }
+      }else next.onclick=draw;
+      next.focus({preventScroll:true});
+    });
+  }
+  draw();
+}

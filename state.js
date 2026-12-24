@@ -1,4 +1,14 @@
-const STORAGE_KEY = 'mindsip_state_v1';
+import {threshold, currentSeasonId, freshSeason, journey, seasonRank, dailyPlan, MAX_XP} from './journey.js';
+export const SESSION='doombreak-account-v1';
+export function account() {
+  try {
+    const entry=JSON.parse(localStorage.getItem(SESSION));
+    if(/^Pine-[a-f0-9]{10}$/.test(entry?.alias)&&/^[a-f0-9]{64}$/.test(entry.token))return entry;
+  }catch{}
+  return null;
+}
+const storageKey=alias=>'mindsip_state_v1'+(alias?':'+alias:'');
+export const STORAGE_KEY=storageKey(account()?.alias);
 
 export const HABIT_PRESETS = [
   { id: 'water', title: 'Drink 1 glass of water before scrolling', sub: '20 seconds — hydrates your brain first' },
@@ -29,22 +39,6 @@ export function relativeDay(key, offset) {
 
 export function countTasks(day) {
   return [day.scrollBreaker,day.brainSpark,day.microHabit].filter(Boolean).length;
-}
-
-const LEAGUES=['Seed','Trail','Grove','Canopy','Skyroot'];
-const ROMAN=['I','II','III','IV','V'];
-export function rankForLevel(level){
-  const safe=Math.max(1,Math.min(500,Math.floor(level)||1));
-  const league=Math.min(4,Math.floor((safe-1)/100));
-  const division=Math.min(4,Math.floor(((safe-1)%100)/20));
-  return {name:`${LEAGUES[league]} ${ROMAN[division]}`,league:LEAGUES[league],division:ROMAN[division],boss:safe%5===0,level:safe};
-}
-function currentSeasonId(date=new Date()){
-  const startMonth=Math.floor(date.getMonth()/2)*2;
-  return `${date.getFullYear()}-${String(startMonth+1).padStart(2,'0')}`;
-}
-function freshSeason(date=new Date()){
-  return {id:currentSeasonId(date),xp:0,coins:0,trophies:0};
 }
 
 // Only verified three-target dates count. Older activeDays tracked visits.
@@ -97,6 +91,7 @@ function createInitialState() {
       }
     },
     progression:{xp:0,coins:0,season:freshSeason()},
+    rankMode:'normal',
     seenLogicIds: []
   };
 }
@@ -139,7 +134,25 @@ if(!hadStoredProgression){
   state.progression.xp=recordedTasks*12+completedDays*10+(state.stats.gamesPlayed||0)*2;
   state.progression.coins=recordedTasks*5+(state.stats.gamesPlayed||0);
 }
-if(state.progression.season.id!==currentSeasonId())state.progression.season=freshSeason();
+const path=state.progression;
+// Keep earned levels from v13, which had no boss gates.
+if (!Number.isInteger(path.cleared)) {
+  const oldLevel=Math.min(500,1+Math.floor(path.xp/100));
+  path.cleared=oldLevel;
+  path.xp=Math.min(MAX_XP,Math.max(path.xp,threshold(oldLevel)));
+}
+path.cups ||= {};
+path.past ||= [];
+if(!Array.isArray(path.season.trophies))path.season.trophies=[];
+function planDay(s) {
+  const plan=dailyPlan(s);
+  const d=s.daily;
+  d.goal??=d.brainSpark?1:plan.goal;
+  d.solved??=d.brainSpark?d.goal:0;
+  d.pick??=plan.pick;
+  if(!d.microHabit&&!d.chosen && (!s.habit.id||s.habit.id==='daily'||(s.habit.id==='water'&&!s.stats.totalWins)))s.habit=plan.habit;
+}
+planDay(state);
 if(state.history[state.daily.date]===3)state.daily.completionBonus=true;
 // Old saves only recorded a shared total. Assign it once, without copying it.
 if(!state.points){
@@ -153,11 +166,12 @@ for(const task of ['scrollBreaker','brainSpark','microHabit']){
 function award(task){
   const id=state.heroId;
   state.points[id]=(state.points[id]||0)+1;
-  const xp=task?12:2, coins=task?5:1;
-  state.progression.xp=(state.progression.xp||0)+xp;
+  const fresh=task && !state.daily.owners?.[task];
+  const xp=fresh?12:0, coins=fresh?5:1;
+  state.progression.xp=Math.min(MAX_XP,state.progression.xp+xp);
   state.progression.coins=(state.progression.coins||0)+coins;
   state.progression.season.xp+=xp;
-  state.progression.season.coins+=coins;
+
   if(task){
     const owners=state.daily.owners || (state.daily.owners={});
     if(!owners[task])owners[task]=id;
@@ -167,10 +181,17 @@ let sessionOnly=false;
 const listeners = new Set();
 function rollDayIfNeeded(current) {
   const today=todayKey();
-  if(current.progression?.season?.id!==currentSeasonId())current.progression.season=freshSeason();
+  const p=current.progression;
+  if(p.season.id!==currentSeasonId()){
+    p.past=[{id:p.season.id,points:p.season.rankedPoints,wins:p.season.rankedWins},...p.past].slice(0,120);
+    p.season=freshSeason();
+    saveState(current);
+  }
   if(current.daily.date!==today){
     sync(current);
     current.daily={date:today, scrollBreaker:false,brainSpark:false,microHabit:false,completionBonus:false};
+    if(current.habit.id!=='custom')current.habit={id:'daily'};
+    planDay(current);
     current.lastActiveDate=today;
     current.rating.pending=false;
     sync(current);
@@ -221,8 +242,8 @@ function emit() {
   sync(state);
   if(countTasks(state.daily)===3&&!state.daily.completionBonus){
     state.daily.completionBonus=true;
-    state.progression.xp+=10;state.progression.coins+=10;
-    state.progression.season.xp+=10;state.progression.season.coins+=10;
+    state.progression.xp=Math.min(MAX_XP,state.progression.xp+10);state.progression.coins+=10;
+    state.progression.season.xp+=10;
   }
   if(!wasDone && state.kindStreak && countTasks(state.daily)===3 && !state.newPlayer && !state.rating.value && !state.rating.dismissed && state.rating.last!==state.daily.date) state.rating.pending=true;
   saveState(state);
@@ -235,10 +256,55 @@ export function getState() {
 }
 
 export function getProgression(){
-  const s=getState(),xp=Math.max(0,Number(s.progression.xp)||0);
-  const level=Math.min(500,Math.floor(xp/100)+1);
-  const rank=rankForLevel(level);
-  return {xp,coins:s.progression.coins||0,level,maxLevel:500,rank,nextLevelXp:level>=500?0:100-(xp%100),season:{...s.progression.season},...rank};
+  const p=getState().progression;
+  return {...journey(p),coins:p.coins,rank:seasonRank(p.season.rankedPoints),season:{...p.season}};
+}
+
+function cup(key,title,coins){
+  const p=state.progression;
+  if(p.cups[key])return;
+  p.cups[key]={title,date:todayKey()};
+  p.coins+=coins;
+}
+function ranked(points){
+  const season=state.progression.season;
+  season.rankedWins++;
+  season.rankedPoints+=points;
+  for(const [n,title] of [[1,'First Spark'],[5,'Steady Mind'],[15,'Pattern Keeper'],[30,'Focus Vanguard'],[50,'Skyroot Champion']]){
+    if(season.rankedWins===n){
+      season.trophies.push(title);
+      cup(season.id+'-'+n,title,10);
+    }
+  }
+}
+export function passLevel(level) {
+  const p=getProgression();
+  if(!p.ready||level!==p.level+1)return false;
+  state.progression.cleared=level;
+  if(p.bossReady)cup('boss'+level,'Guardian '+level,50);
+  else state.progression.coins+=5;
+  emit();
+  return true;
+}
+export function botVictory(difficulty,mode,seasonId){
+  const p=getState().progression;
+  p.botWins=(p.botWins||0)+1;
+  cup('bot'+difficulty,['Brook Cup','Ridge Cup','Summit Cup'][difficulty],15);
+  p.coins+=3+difficulty*2;
+  if(mode==='ranked'&&p.season.id===seasonId)ranked(10+difficulty*5);
+  emit();
+}
+export function setMode(mode){
+  setPreferences({rankMode:mode==='ranked'?'ranked':'normal'});
+}
+export function challengeLevel(mode='normal'){
+  const s=getState();
+  const floor=1+Math.floor((journey(s.progression).level-1)/50);
+  if(mode==='ranked')return Math.max(2,floor+1);
+  if(s.difficulty==='chill')return 1;
+  if(s.difficulty==='stretch')return Math.max(3,floor+2);
+  if(s.difficulty==='balanced')return Math.max(2,floor);
+  return Math.max(floor,Math.round(s.flowLevel));
 }
 
 export function subscribe(fn) {
@@ -265,7 +331,7 @@ export function setDifficulty(mode) {
 export function setCustomHabit(habit) {
   getState();
   if(state.daily.microHabit) return;
-  state = { ...state, habit };
+  state = { ...state, habit, daily:{...state.daily,chosen:true} };
   emit();
 }
 
@@ -298,10 +364,18 @@ export function toggleMicroHabit() {
   return nowDone;
 }
 
-export function recordGameWin({ axis, solvedFirstTry = true, markBrainSpark = true }) {
+export function recordGameWin({ axis, solvedFirstTry = true, markBrainSpark = true, mode='normal', seasonId, game }) {
   recordAttempt();
-  award(markBrainSpark ? "brainSpark" : null);
-  const nextDaily = markBrainSpark ? { ...state.daily, brainSpark: true } : { ...state.daily };
+  const day=state.daily;
+  const solved=markBrainSpark ? Math.min(day.goal,day.solved+1) : day.solved;
+  const cleared=solved>=day.goal;
+  award(markBrainSpark && cleared ? 'brainSpark' : null);
+  const nextDaily={...day,solved,brainSpark:cleared};
+  if(game){
+    state.played ||= {};
+    state.played[game]=(state.played[game]||0)+1;
+    if(Object.keys(state.played).length>=20)cup('explorer','Arcade Explorer',25);
+  }
 
 
   const gain = solvedFirstTry ? 4 : 2;
@@ -331,6 +405,7 @@ export function recordGameWin({ axis, solvedFirstTry = true, markBrainSpark = tr
       axes: nextAxes
     }
   };
+  if(mode==='ranked' && seasonId===state.progression.season.id)ranked(solvedFirstTry?20:10);
   emit();
 }
 
@@ -371,10 +446,49 @@ export function markLogicSeen(id) {
   emit();
 }
 
-export function getEffectiveLevel() {
-  if (state.difficulty === 'chill') return 1;
-  if (state.difficulty === 'balanced') return 2;
-  if (state.difficulty === 'stretch') return 3;
-  return Math.round(state.flowLevel);
+export function getEffectiveLevel(){return challengeLevel()}
+
+// Restore only fields the game uses. Never load executable markup, account keys or session flags.
+export function cleanSave(s,cloud=false) {
+  const base=createInitialState();
+  const n=(v,max=1e9,min=0)=>Math.max(min,Math.min(max,Math.trunc(Number(v)||0)));
+  const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d));
+  const str=(v,max=100)=>typeof v==='string'?v.replace(/[<>"&\u0000-\u001f]/g,'').slice(0,max):'';
+  const ids=['neutral','pixel','kite','rime','dusk','nori','cap','veil','forge','thor','crag','doom'];
+  const map=(o,valid,fn,limit=6000)=>Object.fromEntries(Object.entries(o||{}).filter(([k,v])=>valid(k)&&v!=null).slice(-limit).map(([k,v])=>[k,fn(v,k)]));
+  function numbers(template,source){
+    return Object.fromEntries(Object.entries(template).map(([k,v])=>[k,n(source?.[k]??v)]));
+  }
+  const p=s?.progression,d=s?.daily;
+  if(!p||!validDate(d?.date)||!s.stats||!s.history||!Number.isInteger(p.cleared)||p.cleared<1||p.cleared>500||!Number.isInteger(p.xp)||p.xp<threshold(p.cleared)||p.xp>MAX_XP)throw Error('Choose a DoomBreak backup from release 14 or later.');
+  const season=id=>typeof id==='string'&&/^\d{4}-(01|03|05|07|09|11)$/.test(id);
+  const safeId=k=>/^[a-zA-Z0-9-]{1,45}$/.test(k)&&!(k in Object.prototype);
+  const current=season(p.season?.id)?p.season:freshSeason();
+  base.progression={xp:p.xp,cleared:p.cleared,coins:n(p.coins),botWins:n(p.botWins),
+    season:{id:current.id,xp:n(current.xp),rankedPoints:n(current.rankedPoints),rankedWins:n(current.rankedWins),trophies:Array.isArray(current.trophies)?current.trophies.slice(0,10).map(v=>str(v)):[]},
+    cups:map(p.cups,safeId,v=>({date:validDate(v.date)?v.date:'',title:str(v.title)}),1000),
+    past:Array.isArray(p.past)?p.past.filter(v=>season(v?.id)).slice(0,120).map(v=>({id:v.id,points:n(v.points),wins:n(v.wins)})):[]};
+  base.heroId=ids.includes(s.heroId)?s.heroId:'neutral';
+  base.points=map(s.points,k=>ids.includes(k),v=>n(v));
+  base.played=map(s.played,safeId,v=>n(v),20);
+  base.history=map(s.history,validDate,v=>n(v,3));
+  base.journal=map(s.journal,validDate,(v,date)=>({date,reset:!!v.reset,puzzle:!!v.puzzle,habit:cloud?(v.habit?'Habit completed':''):str(v.habit)}));
+  base.daily={date:d.date,scrollBreaker:!!d.scrollBreaker,brainSpark:!!d.brainSpark,microHabit:!!d.microHabit,goal:n(d.goal,4,1),solved:n(d.solved,4),pick:n(d.pick,19),chosen:!!d.chosen,completionBonus:!!d.completionBonus,
+    owners:map(d.owners,k=>['scrollBreaker','brainSpark','microHabit'].includes(k),v=>ids.includes(v)?v:base.heroId)};
+  base.habit=cloud&&s.habit?.id==='custom'?{id:'daily',title:'Choose a personal habit using Swap',sub:'Your custom habit stays on your device'}:
+    {id:str(s.habit?.id,20),title:str(s.habit?.title),sub:str(s.habit?.sub)};
+  base.stats={...numbers({gamesPlayed:0,totalWins:0,minutesReclaimed:0,scrollCravingsBeat:0},s.stats),
+    axes:numbers(base.stats.axes,s.stats.axes),triggers:numbers(base.stats.triggers,cloud?{}:s.stats.triggers)};
+  if(['auto','chill','balanced','stretch'].includes(s.difficulty))base.difficulty=s.difficulty;
+  if(['auto','light','dark','ocean','cosmic','nature','world'].includes(s.theme))base.theme=s.theme;
+  base.soundEnabled=!!s.soundEnabled;
+  base.rankMode=s.rankMode==='ranked'?'ranked':'normal';
+  base.flowLevel=Math.max(1,Math.min(3,Number(s.flowLevel)||1));
+  base.newPlayer=false;
+  base.tutorial=false;
+  return base;
 }
 
+export function restoreSave(save,alias=account()?.alias){
+  localStorage.setItem(storageKey(alias),JSON.stringify(cleanSave(save)));
+}

@@ -48,9 +48,10 @@ export function reply(input,s=getState()){
  if(joke)return {text:joke};
  if(/\b(jokes?|funny|laugh)\b/i.test(input)){last='joke';return {text:jokes[j++%jokes.length]}}
  if(/\b(yesterday|history|past days?|previous days?)\b/i.test(input))return {text:'Open My world and scroll to Your streak. Tap a date to see completed tasks. Previous takes you back a month.'};
+ const specific=specificReply(input,s);if(specific)return {text:specific};
  const localized=localReply(input,s);
  if(localized&&!localized.report)return localized;
- const specific=specificReply(input,s);if(specific)return {text:specific};
+
  if(localized)return localized;
  const q=input.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim(),w=world(s);
  if(w.id==='neutral')w.label='Pip';
@@ -247,6 +248,6 @@ export function setupFrosta({show,navigate,suggest}){
  $('frost').onclick=chat;
  const words=['Psst… need a tiny hint?','I’m all ice and good advice.','One puzzle, then a stretch?','Feeling stuck? Ask me!'];
  $('bubble').textContent=words[Math.floor(Math.random()*words.length)];
- setTimeout(()=>$('bubble').hidden=true,9000);
+ setTimeout(()=>$('bubble').hidden=true,matchMedia('(max-width:940px)').matches?3000:9000);
  return {guide,chat};
 }

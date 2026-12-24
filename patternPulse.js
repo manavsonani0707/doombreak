@@ -60,7 +60,7 @@ function generateMatrixPuzzle(level) {
   const rowCounts = shuffle([1, 2, 3]);
   const rotations = [0, 90, 180];
 
-  const ruleVariant = level === 1 ? Math.floor(Math.random() * 2) : Math.floor(Math.random() * 3);
+  const ruleVariant = level === 1 ? Math.floor(Math.random() * 2) : Math.floor(Math.random() * (level>=4?5:4));
   const cells = [];
   let hint = '';
   let explanation = '';
@@ -89,9 +89,15 @@ function generateMatrixPuzzle(level) {
         });
         hint = 'Notice how many items appear in each column, and which shape is missing from the bottom row.';
         explanation = 'Every row has all 3 shapes once, and each column steps from 1 to 2 to 3 items.';
+      } else if (ruleVariant === 3 || ruleVariant === 4) {
+        const offset=ruleVariant===3?c:2*c;
+        cells.push({shape:rowShapes[(r+offset)%3],fill:colFills[r],color:colColors[c],
+          count:ruleVariant===3?rowCounts[r]:1+(2*r+c)%3,rotation:0});
+        hint='Each row uses each shape once. Match the colour above the gap and the shading to its left.';
+        explanation='Look for the missing shape in the last row. The colour follows its column and the shading follows its row.';
       } else {
         // Triangle/shape rotates 0 -> 90 -> 180 across columns + fill cycles diagonally
-        const rotShape = rowShapes[r] === 'circle' ? 'triangle' : rowShapes[r];
+        const rotShape = r===2?'triangle':rowShapes[r];
         cells.push({
           shape: rotShape,
           fill: colFills[(r + c) % 3],
@@ -149,8 +155,7 @@ function generateMatrixPuzzle(level) {
   };
 }
 
-export function mountPatternPulse(container, { onComplete, markBrainSpark = true } = {}) {
-  const level = getEffectiveLevel();
+export function mountPatternPulse(container, { onComplete, markBrainSpark = true, win = recordGameWin, level = getEffectiveLevel() } = {}) {
   const puzzle = generateMatrixPuzzle(level);
   let solved = false;
   let attempts = 0;
@@ -161,7 +166,7 @@ export function mountPatternPulse(container, { onComplete, markBrainSpark = true
       <div class="arena-top">
         <div>
           <span class="game-chip chip-sage">Pattern Pulse</span>
-          <div class="small muted">Spot the rule and fill the missing tile</div>
+          <div class="small muted">Tap the tile that fits the question mark. Compare rows and columns.</div>
         </div>
         <button type="button" class="pill-btn soft-butter" id="pp-hint-btn">Gentle Hint</button>
       </div>
@@ -189,7 +194,7 @@ export function mountPatternPulse(container, { onComplete, markBrainSpark = true
     container.querySelector('#pp-hint-btn').addEventListener('click', () => {
       playTap('hint');
       if(solved)return;
-      showHint = true;
+      attempts++;showHint = true;
       render();
     });
 
@@ -204,7 +209,7 @@ export function mountPatternPulse(container, { onComplete, markBrainSpark = true
           solved = true;
           btn.classList.add('correct');
           playWin();
-          recordGameWin({
+          win({
             axis: 'pattern',
             solvedFirstTry: attempts === 0,
             markBrainSpark
