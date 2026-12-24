@@ -1,3 +1,4 @@
+import {fresh} from './variety.js';
 import { getEffectiveLevel, recordGameWin } from './state.js';
 import { playGentleNudge, playTap, playTile, playWin } from './sound.js';
 import { pickLine } from './mascot.js';
@@ -8,7 +9,7 @@ export function mountEchoGrid(container, { onComplete, markBrainSpark = true, wi
   const seqLength = Math.min(10,4+Math.floor(level/2));
   const reverseMode = level >= 3 && (level%2===1||Math.random()<0.5);
 
-  const sequence = [];
+  const sequence=fresh('echo',()=>{const sequence = [];
   while (sequence.length < seqLength) {
     const previous = sequence[sequence.length-1];
     let candidate = Math.floor(Math.random() * (sequence.length ? totalCells-1 : totalCells));
@@ -16,6 +17,7 @@ export function mountEchoGrid(container, { onComplete, markBrainSpark = true, wi
     sequence.push(candidate);
   }
 
+  return sequence});
   let phase = 'watching'; // 'watching' | 'recalling' | 'won'
   let userStep = 0;
   let attempts = 0;

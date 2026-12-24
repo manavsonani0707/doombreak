@@ -1,5 +1,5 @@
 import {badge} from './badges.js';
-import {account,SESSION,getState,subscribe,cleanSave,restoreSave,storageAvailable} from './state.js';
+import {localUser,account,SESSION,getState,subscribe,cleanSave,restoreSave,storageAvailable} from './state.js';
 import {seasonName,seasonRank} from './journey.js';
 
 // Set to the verified workers.dev origin after deployment. Do not accept URLs from players.
@@ -120,7 +120,7 @@ export function onlinePanel(panel,openScores=false){
     ${!user?'<button class="pill-btn primary" id="register">Create player and back up</button>':''}
     <label>Private player key<input type="password" autocomplete="off" id="secret" placeholder="Paste your key" maxlength="60"></label><button class="pill-btn" id="login">Sign in and restore</button></details>`:''}`);
     localTools();
-    if(!service){const button=document.createElement('button');button.className='pill-btn primary';button.textContent='Sign in on this device';button.onclick=()=>document.getElementById('profile').click();q('.db-online p').after(button)}
+    if(!service){const button=document.createElement('button');button.className='pill-btn primary';button.textContent=localUser()?'Play leagues':'Sign in on this device';button.onclick=()=>localUser()?document.querySelector('[data-section="league"]').click():document.dispatchEvent(new Event('league-login'));if(localUser())q('.db-online p').prepend('Signed in on this device. ');q('.db-online p').after(button)}
     if(user&&service&&!openScores)run(dashboard);openScores=false;
   }
   async function register(){

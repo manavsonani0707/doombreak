@@ -1,8 +1,10 @@
+import {soundtrack} from './ambience.js';
+import {fresh} from './variety.js';
 import {eventGame,eventsMenu} from './events.js';
 import {friend} from './duel.js';
 import {shop,scores} from './shop.js';
 import {badge} from './badges.js';
-import {getState,getProgression,setMode,botPay,botVictory,passLevel} from './state.js';
+import {localUser,account,getState,getProgression,setMode,botPay,botVictory,passLevel} from './state.js';
 import {seasonRank,seasonSchedule,seasonName,tiers,threshold} from './journey.js';
 import {trial,levelDeck} from './trials.js';
 import {playTap,playWin,playGentleNudge} from './sound.js';
@@ -37,6 +39,7 @@ export function renderLeague(root,{navigate,view='league',ticket}){
   let dispose,drawn;
   const q=selector=>root.querySelector(selector);
   function draw(page){
+    root.dataset.league=page;soundtrack();
     dispose?.();dispose=null;
     const s=getState(), p=getProgression(), season=seasonSchedule(), rank=p.rank;drawn=season.id;
     const tabs=[['league','League'],['trial','Levels'],['season','Season'],['scores','Scoreboard'],['online','Online'],['shop','Shop']];
@@ -93,7 +96,7 @@ export function renderLeague(root,{navigate,view='league',ticket}){
     ${eventsMenu()}
     <section class="card"><div class="db-split"><h2>Play a bot</h2>${modePicker()}</div>
     <p class="small muted">Seven questions. One guess each. Outscore the bot to win its cup. ${s.rankMode==='ranked'?'Wins earn 10–20 local rank points (RP).':'Earn Glow and collect cups.'}</p>
-    ${bots.map((name,i)=>`<div class="db-split bot-row"><div><b>${name} · ${['Easy','Tricky','Expert'][i]}</b><br><small>${cups[i]} · +${botPay(i,s.rankMode)} Glow ${s.progression.cups['bot'+i]?'✓':'+ 15 first win'}</small></div><button class="pill-btn" data-bot="${i}">Challenge</button></div>`).join('')}
+    ${bots.map((name,i)=>`<div class="db-split bot-row"><div><b>${name} · ${['Easy','Tricky','Expert'][i]}</b><br><small>${cups[i]} · +${botPay(i,s.rankMode)} Glow ${s.progression.cups['bot'+i]?'✓':'+ 10 first win'}</small></div><button class="pill-btn" data-bot="${i}">Challenge</button></div>`).join('')}
     </section>
     <section class="card"><div class="db-split"><h2>Trophy shelf</h2><b>${Object.keys(s.progression.cups).length} won</b></div>
       <div class="cup-list"></div>
@@ -105,6 +108,10 @@ export function renderLeague(root,{navigate,view='league',ticket}){
       const label=document.createElement('span');label.textContent='★ '+cup.title;label.title=cup.date;q('.cup-list').append(label)
     }
     root.querySelectorAll('[data-event]').forEach(b=>b.onclick=()=>draw(b.dataset.event));
+    if(!localUser()&&!account()){
+      panel.insertAdjacentHTML('afterbegin','<div class="db-split card guest-banner"><span>Playing as a guest</span><button class="pill-btn" id="league-login">Sign in on this device</button></div>');
+      q('#league-login').onclick=()=>document.dispatchEvent(new Event('league-login'));
+    }
     q('#arcade').onclick=()=>navigate('gym');
     q('#friends').onclick=()=>draw('friend');
     q('#real').onclick=()=>draw('online');
@@ -119,9 +126,10 @@ export function renderLeague(root,{navigate,view='league',ticket}){
 }
 
 function play(panel,{level,bot,mode,practice,back}){
+  panel.parentElement.dataset.league='battle';soundtrack();
   const duel=bot!==undefined, boss=!duel&&level%5===0;
   const title=duel?bots[bot]+' · '+mode:(practice?'Practice · ':'')+(boss?'Guardian ':'Level ')+level;
-  const deck=duel?Array.from({length:7},(_,i)=>trial(level+bot*20,i+Math.floor(Math.random()*12),bot)):levelDeck(level);
+  const deck=duel?Array.from({length:7},(_,i)=>fresh('bot',()=>trial(level+bot*20+(mode==='ranked'?40:0),i+Math.floor(Math.random()*12),bot),q=>q.question)):levelDeck(level);
   const seasonId=getProgression().season.id;
   let index=0,correct=0,opponent=0;
   const q=s=>panel.querySelector(s);

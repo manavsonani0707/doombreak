@@ -61,7 +61,7 @@ export function setupProfile({navigate,show}){
  }
  function info(){
    const s=getState(),p=getProgression();
-   display('Account info',summary()+`<div class="player-stats">${[[s.kindStreak,'Day streak'],[s.stats.gamesPlayed,'Puzzles solved'],[p.coins,'Glow'],[Object.keys(s.progression.cups).length,'Trophies']].map(([n,label])=>`<div><b>${n}</b>${label}</div>`).join('')}</div>
+   display('Account info',summary()+`<div class="player-stats">${[[s.kindStreak,'Day streak'],[s.stats.gamesPlayed,'Puzzles solved'],[p.coins,'Glow'],[p.prisms,'Prisms'],[Object.keys(s.progression.cups).length,'Trophies']].map(([n,label])=>`<div><b>${n}</b>${label}</div>`).join('')}</div>
    <p>${online?'Manage your cloud save in Online.':'This progress is on this device. Download a backup before clearing your browser.'}</p>
    <button class="pill-btn" id="my-face">Profile picture</button> <button class="pill-btn primary" id="my-save">Backup and restore</button> ${back}`);
    el('my-face').onclick=()=>editFace(display,back,menu);el('my-save').onclick=onlinePage;
@@ -75,7 +75,8 @@ export function setupProfile({navigate,show}){
     <button class="pill-btn primary" id="go-today">Today</button> <button class="pill-btn" id="go-level">Levels</button> ${back}`);
    el('go-today').onclick=()=>go('today');el('go-level').onclick=()=>go('league',{view:'trial'});
  }
- function login(create){
+ document.addEventListener('league-login',()=>login(false,true));
+ function login(create,fromLeague=false){
    const list=profiles();
    const adding=create||!list.length;
    display(create?'Create profile':'Sign in',`<form id="device-login">
@@ -111,7 +112,7 @@ export function setupProfile({navigate,show}){
          status.textContent='Incorrect PIN. Try again.';return;
        }
        if(!sheet.open||!form.isConnected)return;
-       localStorage.setItem(LOCAL_USER,id);location.reload();
+       localStorage.setItem(LOCAL_USER,id);if(fromLeague)try{sessionStorage.setItem('db-league-return','1')}catch{}location.reload();
      }catch{status.textContent='Unable to save. Check browser storage.'}
      finally{submit.disabled=false}
    };

@@ -1,3 +1,4 @@
+import {fresh} from './variety.js';
 import {challengeLevel, recordGameWin} from './state.js';
 import {playTap,playWin,playGentleNudge} from './sound.js';
 
@@ -17,8 +18,8 @@ export function numeric(question,answer,hint,spread=1) {
   return {question,answer,hint,choices:shuffle([answer,...offsets.slice(0,3).map(x=>answer+x)])};
 }
 export function puzzle(kind,d,round){
-  const a=2+int(5+2*d), b=2+int(5+d), c=2+int(3+d);
-  const v=(round+int(2))%Math.min(6,d+2);
+  const a=2+int(25+3*d), b=2+int(10+d), c=2+int(9+d);
+  const v=(round+int(6))%6;
   if(kind==='sequence'){
     const [fn,tip]=[
       [n=>a+n*b,`Add ${b} each time.`],
@@ -44,7 +45,7 @@ export function mountExtra(root,opts,kind){
   let round=0,clean=true,done=false;
   const d=opts.level||challengeLevel(), target=5, seq=kind==='sequence';
   function draw(){
-    const q=puzzle(kind,d,round);
+    const q=fresh(kind,()=>puzzle(kind,d,round),p=>p.question);
     root.innerHTML=`<div class="section-header"><h2>${seq?'Sequence Trail':'Math Mosaic'}</h2><b>${round+1} / ${target}</b></div>
       <p>${seq?'Find the pattern. Tap the next number.':'Find the missing number or work out the answer.'}</p>
       <div class="riddle">${q.question}</div>

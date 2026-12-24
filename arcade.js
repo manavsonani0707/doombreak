@@ -1,3 +1,4 @@
+import {fresh} from './variety.js';
 import {recordGameWin} from './state.js';
 import {playTap,playWin} from './sound.js';
 import {range,shuffle,int} from './extraGames.js';
@@ -9,10 +10,10 @@ const games=[
 ];
 export const arcade=games.map(([id,title,chip,desc,axis],i)=>({id,title,chip,desc,chipClass:['chip-sky','chip-sage','chip-coral','chip-butter'][i],mount(root,opts){
   const d=opts.level||1, pairs=d>=8?10:d>=4?8:6;
-  const side=i===3?(d>=5?4:3):i===2&&d>=5?5:4;
+  const side=i===3?(d>=7?5:4):i===2&&d>=5?5:4;
   const size=[pairs*2,d>=7?20:d>=3?16:12,side*side,side*side][i];
   const backwards=d>=3&&int(2), skip=d>=5?2+int(Math.ceil(d/3)):1;
-  const order=range(size).map(k=>1+skip*k);
+  const start=int(5+d*2)+1;const order=range(size).map(k=>start+skip*k);
   if(backwards)order.reverse();
   const tips=[
     `Tap two cards. If they match, they stay open. If they flip back, remember their places. Find ${pairs} pairs.`,
@@ -66,7 +67,7 @@ export const arcade=games.map(([id,title,chip,desc,axis],i)=>({id,title,chip,des
   function hide(n){
     const b=cells[n];b.classList.remove('face-up');b.textContent='?';b.setAttribute('aria-label',`Card ${n+1}, hidden`);
   }
-  const sets=shuffle(['○◎','♧♤','✧✦','↖↗','◇◈','PQ','●◉','bd','✚✖','69','⊕⊗','☀☼','▼▽','↺↻']);
+  const sets=i!==2?[]:fresh(id,()=>shuffle(['○◎','♧♤','✧✦','↖↗','◇◈','PQ','●◉','bd','✚✖','69','⊕⊗','☀☼','▼▽','↺↻','♀♂','○◌','▥▤','⊂⊃','┐┌','↘↙','≠≈','✩✪','Z2','MΝ','∧∨','◧◨']));
   function odd(){
     const [a,b]=Array.from(sets[step]);values=int(size);
     cells.forEach((el,n)=>el.textContent=n===values?b:a);say('Grid '+(step+1)+' / 5');
@@ -81,13 +82,13 @@ export const arcade=games.map(([id,title,chip,desc,axis],i)=>({id,title,chip,des
   }
   if(i===0){
     const deck=shuffle('☀★♣♫♥◆☂☁✿☕☎♞⚑☘☯☾').slice(0,pairs);
-    values=shuffle([...deck,...deck]);cells.forEach((_,n)=>hide(n));say('Tap any card to start.');
+    values=fresh(id,()=>shuffle([...deck,...deck]));cells.forEach((_,n)=>hide(n));say('Tap any card to start.');
   }
-  if(i===1){values=shuffle(order);cells.forEach((b,n)=>b.textContent=values[n]);say('Find '+order[0]+' first.')}
+  if(i===1){values=fresh(id,()=>shuffle(order));cells.forEach((b,n)=>b.textContent=values[n]);say('Find '+order[0]+' first.')}
   if(i===2)odd();
   if(i===3){
     values=range(size).map(()=>true);
-    shuffle(range(size)).slice(0,Math.min(3+d,size-1)).forEach(flip);
+    fresh(id,()=>{solution=[];values.fill(true);shuffle(range(size)).slice(0,4+int(3)+Math.min(d,6)).forEach(flip);return values.slice()});
     if(values.every(Boolean))flip(0);
     paint();
   }

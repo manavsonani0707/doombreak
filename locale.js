@@ -1,7 +1,9 @@
 import {pref} from './interface.js';
 import {followLanguage} from './languages.js';
 import {phrases} from './phrases.js';
-const languages=['en','gu','hi','zh','es','fr'];
+import {regional,extend} from './regional.js';
+const languages=['en','gu','hi','zh','es','fr','bn','mr'];
+phrases.push(...regional);extend(phrases);
 let lang='en', translator, serial=0, cache=new Map(), map, matcher;
 const originals=new WeakMap();
 const keys=phrases.map(row=>row[0]);
@@ -10,7 +12,7 @@ const blocked='script,style,textarea,code,[translate=no],.mine,#question,#name-m
 function rebuild(){
  const index=languages.indexOf(lang);
  map=new Map(phrases.map(row=>[row[0].toLowerCase(),row[index]]));
- const words=keys.filter(k=>k!=='You').sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+ const words=keys.filter(k=>k!=='You'&&map.get(k.toLowerCase())).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
  matcher=new RegExp('(^|[^A-Za-z])('+words.join('|')+')(?![A-Za-z])','gi');
 }
 function render(node,key='text'){

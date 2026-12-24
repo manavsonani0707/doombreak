@@ -1,3 +1,4 @@
+import {fresh} from './variety.js';
 import {friendlyDeck} from './duel.js';
 import {getState,eventVictory,eventPay} from './state.js';
 
@@ -9,7 +10,7 @@ const entries=[
 const name=id=>entries.find(v=>v[0]===id)[1];
 function prize(id){return getState().daily.events?.[id]?'✓ Collected today':'+'+eventPay[id]+' Glow'}
 export function eventsMenu(){
- return `<section class="festival"><div class="db-split"><h2>Daily leagues</h2><small>${Object.keys(eventPay).reduce((sum,id)=>sum+(getState().daily.events?.[id]?eventPay[id]:0),0)} / 42 Glow</small></div>
+ return `<section class="festival"><div class="db-split"><h2>Daily leagues</h2><small>${Object.keys(eventPay).reduce((sum,id)=>sum+(getState().daily.events?.[id]?eventPay[id]:0),0)} / 25 Glow · 3 Prisms</small></div>
  <div class="event-grid">${entries.map(([id,label,desc,path])=>`<button data-event="${id}" class="event-tile ${id}"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg><strong>${label}</strong><span>${desc}</span><b>${prize(id)}</b></button>`).join('')}</div>
  <small class="muted">Each league pays once a day. Play Ranked games or bots to earn rank points.</small></section>`;
 }
@@ -17,9 +18,9 @@ const limit=90000;
 const time=ms=>(ms/1000).toFixed(2)+'s';
 const pack=r=>r.score+'-'+r.ms;
 export function readRace(hash){
- const m=/^#legend1-(\d{1,10})-(\d{13})-([0-5])-(\d{1,5})(?:-([0-5])-(\d{1,5}))?$/.exec(hash);
+ const m=/^#legend[12]-(\d{1,10})-(\d{13})-([0-5])-(\d{1,5})(?:-([0-5])-(\d{1,5}))?$/.exec(hash);
  if(!m||+m[1]>4294967295||+m[4]>limit||+m[6]>limit)return null;
- return {race:true,seed:+m[1],expires:+m[2],first:{score:+m[3],ms:+m[4]},second:m[5]?{score:+m[5],ms:+m[6]}:null};
+ return {race:true,legacy:hash.startsWith('#legend1-'),seed:+m[1],expires:+m[2],first:{score:+m[3],ms:+m[4]},second:m[5]?{score:+m[5],ms:+m[6]}:null};
 }
 export function eventGame(panel,id,draw,ticket){
  const q=s=>panel.querySelector(s);
@@ -43,12 +44,12 @@ export function eventGame(panel,id,draw,ticket){
  }
  function legendary(){
   const seed=ticket?.seed??crypto.getRandomValues(new Uint32Array(1))[0];
-  const deck=friendlyDeck(seed);
+  const deck=friendlyDeck(seed,ticket?.legacy);
   function results(a,b,own){
    const expires=ticket?.expires??Date.now()+86400000;
    const result=b?a.score-b.score||(a.score===5?b.ms-a.ms:0):0;
    const title=!b?(a.score===5?'Target reached':'Run complete'):result>0?'Player 1 wins':result<0?'Player 2 wins':'Draw';
-   const url=location.origin+location.pathname+'#legend1-'+seed+'-'+expires+'-'+pack(a)+(b?'-'+pack(b):'');
+   const url=location.origin+location.pathname+(ticket?.legacy?'#legend1-':'#legend2-')+seed+'-'+expires+'-'+pack(a)+(b?'-'+pack(b):'');
    const stat=r=>r?r.score+'/5 · '+time(r.ms):'—';
    page(`<h1>${title}</h1><div class="duo"><b>Player 1<br>${stat(a)}</b><b>Player 2<br>${stat(b)}</b></div>
    <p>${own?(own.score===5?payout():'Reach five correct answers to earn Glow.'):'Shared result · No rewards from opening links.'}</p>
@@ -115,8 +116,9 @@ export function eventGame(panel,id,draw,ticket){
  if(id==='mirror')begin('Remember the glowing squares. When they disappear, tap their reflections across the middle line, last one first. Clear three rounds.',()=>{
   let round=0,lives=3;
   function pattern(){
-   const sequence=[];
+   const sequence=fresh("mirror"+round,()=>{const sequence=[];
    while(sequence.length<round+2){const n=Math.floor(Math.random()*6);if(!sequence.includes(n))sequence.push(n)}
+   return sequence},JSON.stringify,12);
    const reflected=sequence.map(n=>Math.floor(n/2)*4+3-n%2).reverse();
    page(`<h2>Round ${round+1} / 3 · ${lives} lives</h2><p id="cue">Watch the left side</p><div class="reflection">${Array.from({length:12},(_,i)=>`<button aria-label="Row ${1+Math.floor(i/4)}, column ${1+i%4}" data-square="${i}" disabled></button>`).join('')}</div>
     <button class="link" disabled id="mirror-hint">Show hint</button>`);
@@ -150,7 +152,7 @@ export function eventGame(panel,id,draw,ticket){
  if(id==='bridge')begin('Start at the left number. Use each operation once to reach the target. Order matters. Solve three bridges in eight attempts.',()=>{
   let left=8,stage=0;
   function puzzle(){
-   const start=2+Math.floor(Math.random()*7),add=2+Math.floor(Math.random()*6),sub=1+Math.floor(Math.random()*3);
+   const [start,add,sub]=fresh("bridge",()=>[2+Math.floor(Math.random()*23),2+Math.floor(Math.random()*12),1+Math.floor(Math.random()*8)]);
    const ops=[['+ '+add,x=>x+add],['× 2',x=>x*2],['− '+sub,x=>x-sub]];
    if(stage>0)ops.push(['× 3',x=>x*3]);
    if(stage===2)ops.push(['+ 5',x=>x+5]);

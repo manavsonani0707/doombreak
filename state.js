@@ -171,21 +171,23 @@ state.daily.owners = state.daily.owners || {};
 for(const task of ['scrollBreaker','brainSpark','microHabit']){
   if(state.daily[task] && !state.daily.owners[task])state.daily.owners[task]=state.heroId;
 }
-export const prices=Object.freeze({neutral:0,doom:0,thor:0,cap:0,kite:25,forge:40,veil:55,dusk:70,crag:85,pixel:100,rime:125,nori:150});
+export const prices=Object.freeze({neutral:0,doom:0,thor:0,cap:0,kite:60,forge:100,veil:150,dusk:220,crag:290,pixel:380,rime:500,nori:650});
+export const prismPrices=Object.freeze({kite:35,forge:50,veil:75,dusk:100,crag:135,pixel:165,rime:200,nori:240});
 function purchases(list){
   return Object.keys(prices).filter(id=>prices[id]>0&&Array.isArray(list)&&list.includes(id));
 }
+path.prisms=Number.isSafeInteger(path.prisms)&&path.prisms>=0?path.prisms:100;
 path.owned=purchases(path.owned);
 path.coins=Number.isSafeInteger(path.coins)&&path.coins>=0?path.coins:0;
 export function owned(id){return prices[id]===0||path.owned.includes(id)}
 if(!owned(state.heroId))state.heroId='neutral';
-export function purchase(id){
-  const cost=prices[id];
-  if(!Number.isInteger(cost)||owned(id)||path.coins<cost||sessionOnly)return false;
-  const updated={...state,heroId:id,progression:{...path,coins:path.coins-cost,owned:[...path.owned,id]}};
+export function purchase(id,key='coins'){
+  const cost=key==='coins'?prices[id]:key==='prisms'?prismPrices[id]:null;
+  if(!Number.isInteger(cost)||owned(id)||path[key]<cost||sessionOnly)return false;
+  const updated={...state,heroId:id,progression:{...path,[key]:path[key]-cost,owned:[...path.owned,id]}};
   try{
     const stored=JSON.parse(localStorage.getItem(STORAGE_KEY));
-    if(stored?.progression?.coins!==path.coins||stored?.progression?.owned?.includes(id))return false;
+    if((stored?.progression?.prisms??100)!==path.prisms||(stored?.progression?.coins??0)!==path.coins||stored?.progression?.owned?.includes(id))return false;
     localStorage.setItem(STORAGE_KEY,JSON.stringify(updated));
   }catch{return false}
   Object.assign(path,updated.progression);
@@ -315,14 +317,14 @@ export function getState() {
 
 export function getProgression(){
   const p=getState().progression;
-  return {...journey(p),coins:p.coins,rank:seasonRank(p.season.rankedPoints),season:{...p.season}};
+  return {...journey(p),coins:p.coins,prisms:p.prisms,rank:seasonRank(p.season.rankedPoints),season:{...p.season}};
 }
 
-function cup(key,title,coins){
+function cup(key,title,coins,prisms=0){
   const p=state.progression;
   if(p.cups[key])return;
   p.cups[key]={title,date:todayKey()};
-  p.coins+=coins;
+  p.coins+=coins;p.prisms+=prisms;
 }
 function ranked(points){
   const season=state.progression.season;
@@ -331,7 +333,7 @@ function ranked(points){
   for(const [n,title] of [[1,'First Spark'],[5,'Steady Mind'],[15,'Pattern Keeper'],[30,'Focus Vanguard'],[50,'Skyroot Champion']]){
     if(season.rankedWins===n){
       season.trophies.push(title);
-      cup(season.id+'-'+n,title,10);
+      cup(season.id+'-'+n,title,10,n>=5?8:0);
     }
   }
 }
@@ -339,28 +341,29 @@ export function passLevel(level) {
   const p=getProgression();
   if(!p.ready||level!==p.level+1)return false;
   state.progression.cleared=level;
-  if(p.bossReady)cup('boss'+level,'Guardian '+level,50);
+  if(p.bossReady)cup('boss'+level,'Guardian '+level,50,5);
   else state.progression.coins+=5;
   emit();
   return true;
 }
-export const eventPay={legend:20,mirror:10,bridge:12};
+export const eventPay={legend:12,mirror:6,bridge:7};
 export function eventVictory(id){
   const s=getState();
   if(!Object.hasOwn(eventPay,id)||s.daily.events?.[id])return 0;
   s.daily.events={...s.daily.events,[id]:true};
   s.progression.coins+=eventPay[id];
+  if(Object.keys(eventPay).every(k=>s.daily.events[k]))s.progression.prisms+=3;
   cup('event-'+id,{legend:'Legendary Hourglass',mirror:'Mirror Medal',bridge:'Bridge Builder'}[id],0);
   emit();
   return eventPay[id];
 }
 export function botPay(difficulty,mode){
-  return (mode==='ranked'?6:3)+difficulty*(mode==='ranked'?3:2);
+  return (mode==='ranked'?4:2)+difficulty*(mode==='ranked'?2:1);
 }
 export function botVictory(difficulty,mode,seasonId){
   const p=getState().progression;
   p.botWins=(p.botWins||0)+1;
-  cup('bot'+difficulty,['Brook Cup','Ridge Cup','Summit Cup'][difficulty],15);
+  cup('bot'+difficulty,['Brook Cup','Ridge Cup','Summit Cup'][difficulty],10);
   const rated=mode==='ranked'&&p.season.id===seasonId;
   const base=botPay(difficulty,rated?'ranked':'normal');
   p.coins+=base;
@@ -374,7 +377,7 @@ export function setMode(mode){
 export function challengeLevel(mode='normal'){
   const s=getState();
   const floor=1+Math.floor((journey(s.progression).level-1)/50);
-  if(mode==='ranked')return Math.max(2,floor+1);
+  if(mode==='ranked')return Math.min(12,Math.max(4,floor+2)+Math.floor(s.progression.season.rankedWins/10));
   if(s.difficulty==='chill')return 1;
   if(s.difficulty==='stretch')return Math.max(3,floor+2);
   if(s.difficulty==='balanced')return Math.max(2,floor);
@@ -445,7 +448,7 @@ export function recordGameWin({ axis, solvedFirstTry = true, markBrainSpark = tr
   const solved=markBrainSpark ? Math.min(day.goal,day.solved+1) : day.solved;
   const cleared=solved>=day.goal;
   const rated=mode==='ranked'&&seasonId===state.progression.season.id;
-  const base=rated?(solvedFirstTry?8:4):1;
+  const base=rated?(solvedFirstTry?4:2):1;
   const before=state.progression.coins;
   award(markBrainSpark && cleared ? 'brainSpark' : null,base);
   const nextDaily={...day,solved,brainSpark:cleared};
@@ -543,7 +546,7 @@ export function cleanSave(s,cloud=false) {
   const season=id=>typeof id==='string'&&/^\d{4}-(01|03|05|07|09|11)$/.test(id);
   const safeId=k=>/^[a-zA-Z0-9-]{1,45}$/.test(k)&&!(k in Object.prototype);
   const current=season(p.season?.id)?p.season:freshSeason();
-  base.progression={owned:purchases(p.owned),xp:p.xp,cleared:p.cleared,coins:n(p.coins),botWins:n(p.botWins),
+  base.progression={owned:purchases(p.owned),xp:p.xp,cleared:p.cleared,coins:n(p.coins),prisms:p.prisms==null?100:n(p.prisms),botWins:n(p.botWins),
     season:{id:current.id,xp:n(current.xp),rankedPoints:n(current.rankedPoints),rankedWins:n(current.rankedWins),trophies:Array.isArray(current.trophies)?current.trophies.slice(0,10).map(v=>str(v)):[]},
     cups:map(p.cups,safeId,v=>({date:validDate(v.date)?v.date:'',title:str(v.title)}),1000),
     past:Array.isArray(p.past)?p.past.filter(v=>season(v?.id)).slice(0,120).map(v=>({id:v.id,place:n(v.place)||null,points:n(v.points),wins:n(v.wins)})):[]};

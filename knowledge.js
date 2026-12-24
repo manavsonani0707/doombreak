@@ -9,7 +9,8 @@ const entries=[
 ['level|level up|boss|guardian|trial|xp',s=>'You are at level '+journey(s.progression).level+'. Earn up to 46 XP a day. Open League, then Levels for your trial. Every fifth level is a boss with one mistake allowed.'],
 ['league|trophy|trophies|bot match','In League, pick a bot. Answer seven questions and beat its score to earn a cup. For friends, open Online and use a room code once the server is connected.'],
 ['backup|save game|restore|sign in|login|player key','In League, open Online and download a device backup. For cloud play, keep your private player key safe. Never post it in a report.'],
-['coin|coins|glow','Daily targets pay 5 Glow each and 10 extra for all three. Ranked games pay 4 or 8. In League, win Legendary, Mirror or Bridge once per day for 20, 10 or 12 Glow. Online coins come from the server for backed-up days and wins in online rooms.'],
+['prism|prisms','You start with 100 Prisms. Win all three daily leagues for 3 more, clear a boss for 5 or reach 5, 15, 30 or 50 ranked wins for 8. Spend them in the World shop.'],
+['coin|coins|glow','Daily targets pay 5 Glow each and 10 extra for all three. Ranked games pay 2 or 4. In League, win Legendary, Mirror or Bridge once per day for 12, 6 or 7 Glow. Online coins come from the server for backed-up days and wins in online rooms.'],
 ['tasks missing|tasks disappeared|new tasks','The three targets go away when you finish the day. New targets appear at your local midnight.'],
 
 ['match pairs|match pair|pocket pairs|match cards','Turn over two cards at a time. Remember where each symbol sits to find every pair. Tap Show hint to outline two matching cards.'],

@@ -1,3 +1,4 @@
+import {fresh} from './variety.js';
 import { getEffectiveLevel, recordGameWin } from './state.js';
 import { playGentleNudge, playTap, playWin } from './sound.js';
 import { pickLine } from './mascot.js';
@@ -12,7 +13,7 @@ function shuffle(arr) {
 }
 
 function buildPairPuzzle(level) {
-  const target = level === 1 ? 15 + Math.floor(Math.random() * 10) : 16 + level*6 + Math.floor(Math.random() * (14+level));
+  const target = level === 1 ? 16 + Math.floor(Math.random() * 26) : 16 + level*6 + Math.floor(Math.random() * (14+level));
   const a1 = 3 + Math.floor(Math.random() * (target - 6));
   const b1 = target - a1;
 
@@ -57,7 +58,7 @@ export function mountNumberFlow(container, { onComplete, markBrainSpark = true, 
   const useCompare = Math.random() > 0.5;
 
   if (useCompare) {
-    const puz = buildComparePuzzle(level);
+    const puz = fresh('number',()=>buildComparePuzzle(level));
     let solved = false;
     let attempts = 0;
 
@@ -118,7 +119,7 @@ export function mountNumberFlow(container, { onComplete, markBrainSpark = true, 
   }
 
   // Pair sum mode
-  const puz = buildPairPuzzle(level);
+  const puz = fresh('number',()=>buildPairPuzzle(level));
   let selectedIndices = [];
   let matchedIndices = new Set();
   let pairsFound = 0;

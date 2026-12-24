@@ -8,10 +8,10 @@ function shuffled(a,rand=rnd){
   }
   return items;
 }
-export function trial(level,skill=level-1,boost=0,rnd=n=>Math.floor(Math.random()*n)){
+export function trial(level,skill=level-1,boost=0,rnd=n=>Math.floor(Math.random()*n),legacy=false){
   const difficulty=1+Math.floor(level/20)+boost;
-  const a=2+rnd(4+difficulty), b=2+rnd(5+difficulty), c=1+rnd(difficulty+2);
-  const start=level+rnd(15);
+  const a=2+rnd((legacy?4:9)+difficulty), b=2+rnd((legacy?5:11)+difficulty), c=1+rnd(difficulty+(legacy?2:6));
+  const start=level+rnd(legacy?15:45);
   const times=2+rnd(2+Math.floor(difficulty/5));
   const arrows=['Up','Right','Down','Left'];
   const days=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
@@ -29,6 +29,17 @@ export function trial(level,skill=level-1,boost=0,rnd=n=>Math.floor(Math.random(
     ['Forge',`${a} boxes hold ${b} stones each. Add ${c} to every box. What is the new total?`,a*(b+c),'Each box now has '+(b+c)+' stones.'],
     ['Mirror',`Reverse the digits of ${100*(1+a%9)+10*(b%10)+1+c%9}.`,100*(1+c%9)+10*(b%10)+1+a%9,'Swap the first and last digits.']
   ];
+  if(!legacy&&boost<6&&rnd(3)===0){
+    const alt=[
+     ['Staircase',`${a}, ${a+b}, ${a+2*b+c}, ${a+3*b+c}, ?`,a+4*b+2*c,'Alternate jumps of '+b+' and '+(b+c)+'.'],
+     ['Exchange',`${b} packs contain ${a} stars each. You have ${c} extra. Trade those extras for ${2*c} stars. How many now?`,a*b+2*c,'Each trade adds one extra star.'],
+     ['Tide',`${start} + ? ÷ ${a} = ${start+b}`,a*b,'Subtract the first number, then multiply.'],
+     ['Square',`${a} × ${a} − ${b} + ${c} = ?`,a*a-b+c,'Multiply first.'],
+     ['Relay',`${a} × (${b} + ${c}) − ${a*b} = ?`,a*c,'The first part contains the product you subtract.'],
+     ['Gap',`${a*b+c} − ? × ${a} = ${c}`,b,'Find the difference, then divide.']
+    ];
+    cards[skill%cards.length]=alt[rnd(alt.length)];
+  }
   if(boost>=6){
     const turns=times+2;
     const bonus=[

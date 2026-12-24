@@ -47,10 +47,13 @@ function renderRadarSvg(axes) {
   `;
 }
 
+import {island} from './island3d.js';
 export function renderMindGarden(root,{chat}){
  let month=new Date();
  month.setDate(1);
+ let dispose;
  function render(){
+  dispose?.();
   const s=getState(),w=world(s),stats=s.stats,today=todayKey();
   const week=Array.from({length:7},(_,i)=>s.history[relativeDay(today,-i)]||0);
   const last=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
@@ -83,7 +86,7 @@ export function renderMindGarden(root,{chat}){
     ${renderRadarSvg(stats.axes)}
     <button class="pill-btn" id="tip">Get a tip from Frosta</button>
    </section>`;
-   wireWorld(root,render);
+   wireWorld(root,render);dispose=island(root.querySelector('.orbit'),w);
    const dates=Array.from(root.querySelectorAll('[data-day]:enabled'));
    function inspect(key){
     const row=s.journal?.[key],count=s.history[key];
@@ -98,5 +101,5 @@ export function renderMindGarden(root,{chat}){
    root.querySelector('#tip').onclick=chat;
    for(const [id,step] of [['prev',-1],['next',1]])root.querySelector('#'+id).onclick=()=>{month.setMonth(month.getMonth()+step);render()};
  }
- render();
+ render();return ()=>dispose?.();
 }

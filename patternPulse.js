@@ -1,10 +1,11 @@
+import {fresh} from './variety.js';
 import { getEffectiveLevel, recordGameWin } from './state.js';
 import { playGentleNudge, playTap, playWin } from './sound.js';
 import { pickLine } from './mascot.js';
 
 const SHAPES = ['circle', 'triangle', 'square', 'diamond'];
 const FILLS = ['outline', 'soft', 'solid'];
-const COLORS = ['#2EE59D', '#38BDF8', '#FB7185'];
+const COLORS = ['#2EE59D', '#38BDF8', '#FB7185','#fbbf24','#ae80fa','#3690ff'];
 
 function shuffle(arr) {
   const copy = [...arr];
@@ -156,7 +157,7 @@ function generateMatrixPuzzle(level) {
 }
 
 export function mountPatternPulse(container, { onComplete, markBrainSpark = true, win = recordGameWin, level = getEffectiveLevel() } = {}) {
-  const puzzle = generateMatrixPuzzle(level);
+  const puzzle = fresh('pattern',()=>generateMatrixPuzzle(level),p=>JSON.stringify(p.grid));
   let solved = false;
   let attempts = 0;
   let showHint = false;

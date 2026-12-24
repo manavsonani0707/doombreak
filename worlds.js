@@ -105,7 +105,8 @@ function landscape(s,w){
 export function worldPanel(s){
  const w=world(s),levels=w.levels;
  return `<section class="world-card"><div class="world-title"><div><div class="kicker">Your world · ${w.points} ${w.points===1?'point':'points'}</div><h2>${w.name}</h2></div><strong>${w.stage} / 9</strong></div>
- ${landscape(s,w)}
+ <div class="orbit"><canvas tabindex="0" aria-label="Rotate island with the left and right arrow keys"></canvas><div><button aria-label="Rotate left">↶</button><button aria-label="Rotate right">↷</button></div></div>
+ <details><summary>Classic view</summary>${landscape(s,w)}</details>
  <div class="tabs" role="group" aria-label="Choose your world">${Object.entries(worlds).filter(([key])=>owned(key)).map(([key,[label]])=>`<button data-world="${key}" aria-pressed="${w.id===key}">${label}<small>${s.points[key]||0} pts</small></button>`).join('')}</div>
  <button class="link" data-shop>World shop</button>
  <div class="unlockline"><span>${w.stage===9?'All landmarks unlocked':`Next: ${w.items[w.stage]} · ${levels[w.stage]-w.points} ${levels[w.stage]-w.points===1?'point':'points'} left`}</span><progress max="${levels[w.stage]||levels[8]}" value="${Math.min(w.points,levels[8])}"></progress></div></section>`;

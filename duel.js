@@ -1,18 +1,18 @@
 import {trial} from './trials.js';
 // Only numbers go in the link. Friendly results are unverified and cannot issue rewards.
 export function invite(){
- const m=/^#friendly1-(\d{1,10})-([0-7])(?:-([0-7]))?$/.exec(location.hash);
- return m?{seed:+m[1],first:+m[2],second:m[3]===undefined?null:+m[3]}:null;
+ const m=/^#friendly[12]-(\d{1,10})-([0-7])(?:-([0-7]))?$/.exec(location.hash);
+ return m?{legacy:location.hash.startsWith('#friendly1-'),seed:+m[1],first:+m[2],second:m[3]===undefined?null:+m[3]}:null;
 }
-export function friendlyDeck(seed){
+export function friendlyDeck(seed,legacy=false){
  let state=seed>>>0;
  const rnd=n=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return Math.floor(state*n/4294967296)};
  const start=rnd(12);
- return Array.from({length:7},(_,i)=>trial(5+i*5,start+i,0,rnd));
+ return Array.from({length:7},(_,i)=>trial(5+i*5,start+i,0,rnd,legacy));
 }
 export function friend(panel,draw,ticket){
  const seed=ticket?.seed??crypto.getRandomValues(new Uint32Array(1))[0];
- const cards=friendlyDeck(seed);
+ const cards=friendlyDeck(seed,ticket?.legacy);
  const q=sel=>panel.querySelector(sel);
  let i=0,score=0;
  function view(content){
@@ -21,7 +21,7 @@ export function friend(panel,draw,ticket){
  }
  function result(first,second){
   const hasBoth=second!=null,received=ticket?.second!=null;
-  const url=location.origin+location.pathname+'#friendly1-'+seed+'-'+first+(hasBoth?'-'+second:'');
+  const url=location.origin+location.pathname+(ticket?.legacy?'#friendly1-':'#friendly2-')+seed+'-'+first+(hasBoth?'-'+second:'');
   view(`<h1>${hasBoth?(first===second?'Draw':first>second?'Player 1 wins':'Player 2 wins'):'Your score'}</h1>
   <div class="duo"><b>Player 1 · ${first}/7</b><b>Player 2 · ${second??'–'}/7</b></div>
   <p>${received?'Friendly scores are shared by players.':hasBoth?'Send the result back to your friend.':'Send this link so a friend can play the same questions.'}</p>

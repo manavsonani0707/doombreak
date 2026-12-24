@@ -1,3 +1,4 @@
+import {fresh} from './variety.js';
 import { getEffectiveLevel, getState, markLogicSeen, recordGameWin } from './state.js';
 import { playGentleNudge, playTap, playWin } from './sound.js';
 
@@ -108,8 +109,8 @@ const LOGIC_DECK = [
 ];
 
 function pickLogicCard(level) {
-  if(level>2 || Math.random()<.45){
-    const a=2+Math.floor(Math.random()*(level+4)), b=a+2+Math.floor(Math.random()*7);
+  if(level>2 || Math.random()<.88){
+    const a=2+Math.floor(Math.random()*(level*3+16)), b=a+2+Math.floor(Math.random()*18);
     const start=Math.floor(Math.random()*7),days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
     const n=a*b+level;
     const generated=[
@@ -130,7 +131,7 @@ function pickLogicCard(level) {
 }
 
 export function mountLogicFlip(container, { onComplete, markBrainSpark = true, win = recordGameWin, level = getEffectiveLevel() } = {}) {
-  let card = pickLogicCard(level);
+  let card = fresh('logic',()=>pickLogicCard(level),c=>c.prompt);
   let solved = false;
   let attempts = 0;
   let showHint = false;

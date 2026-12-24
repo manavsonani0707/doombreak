@@ -1451,3 +1451,15 @@ html:not([lang=en]) .bottom-nav{border-radius:20px}
  .festival{padding:12px}
  .event-play .duo{grid-template-columns:repeat(2,minmax(0,1fr));overflow-wrap:anywhere}
 }
+
+.orbit{position:relative;overflow:hidden;border-radius:18px;margin:16px auto;background:#294156}
+.orbit canvas{width:100%;height:clamp(250px,50vw,465px);display:block;cursor:grab;touch-action:pan-y}
+.orbit canvas:active{cursor:grabbing}
+.orbit>div{display:flex;gap:6px;position:absolute;right:12px;bottom:12px}
+.orbit button{background:#0f193ccc;border:1px solid #ffffff66;color:white;border-radius:12px;width:44px;height:44px;font-size:23px;cursor:pointer}
+.world-card.companion{background:radial-gradient(ellipse at 0 0,#1fb48e38,transparent 54%),radial-gradient(ellipse at 95% 100%,#8e83ff24,transparent 54%),var(--surface);overflow:hidden}
+.companion .portrait{box-shadow:0 0 40px #2eefaf33}
+.prism{color:inherit;background:linear-gradient(115deg,#b377ff30,#44caff26);padding:4px 7px;border-radius:9px;white-space:nowrap}
+button.prism{border:1px solid #a178ed77}
+.guest-banner{margin:12px 0;padding:12px 18px}
+@media(max-width:510px){.tools{flex-wrap:wrap}.tools #wallet{font-size:12px}.prism{padding:3px 4px}}
