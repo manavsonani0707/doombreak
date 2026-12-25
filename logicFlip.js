@@ -130,7 +130,7 @@ function pickLogicCard(level) {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
-export function mountLogicFlip(container, { onComplete, markBrainSpark = true, win = recordGameWin, level = getEffectiveLevel() } = {}) {
+export function mountLogicFlip(container, { fail, onComplete, markBrainSpark = true, win = recordGameWin, level = getEffectiveLevel() } = {}) {
   let card = fresh('logic',()=>pickLogicCard(level),c=>c.prompt);
   let solved = false;
   let attempts = 0;
@@ -205,6 +205,7 @@ export function mountLogicFlip(container, { onComplete, markBrainSpark = true, w
         } else {
           attempts += 1;
           btn.classList.add('gentle-wrong');
+          if(fail)return fail();
           document.dispatchEvent(new CustomEvent('frosta-miss',{detail:'logic'}));
           playGentleNudge();
           const fb = container.querySelector('#lf-feedback');

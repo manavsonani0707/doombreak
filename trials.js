@@ -57,7 +57,7 @@ export function trial(level,skill=level-1,boost=0,rnd=n=>Math.floor(Math.random(
 
 export function levelDeck(level) {
   const boss=level%5===0;
-  if(!boss)return [trial(level,level-1),trial(level,level+2)];
+  if(!boss)return Array.from({length:3+Math.floor(level/100)},(_,i)=>trial(level,level-1+3*i));
   // Cover every earlier lesson family, replay the last four lessons, then add harder twists.
   const review=Array.from({length:Math.min(12,level+2)},(_,k)=>k);
   const recent=[level-5,level-4,level-3,level-2].map(k=>k%12);

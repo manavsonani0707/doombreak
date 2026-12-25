@@ -21,7 +21,7 @@ async function pinCheck(pin,salt){
   const result=await crypto.subtle.deriveBits({name:'PBKDF2',salt:bytes.encode(salt),iterations:600000,hash:'SHA-256'},key,256);
   return Array.from(new Uint8Array(result),v=>v.toString(16).padStart(2,'0')).join('');
 }
-export function setupProfile({navigate,show}){
+export function setupProfile({navigate,show,settings}){
  const el=id=>document.getElementById(id),sheet=el('sheet'),local=localUser(),online=account();
  refreshFace();
  const name=online?.alias||local?.name;
@@ -50,9 +50,12 @@ export function setupProfile({navigate,show}){
     ['star','World shop',()=>go('league',{view:'shop'}),getProgression().coins+' Glow'],
     ['plan','Scoreboard',()=>go('league',{view:'scores'})],
     ['star','Rank and season',()=>go('league',{view:'season'})],
-    ['globe','Language',()=>{el('looks').click();el('ui-language').focus()},interfaceLanguages[pref('lang','en')]],
-    ['gear','Settings',()=>el('looks').click()],
-    ['save','Backup and restore',onlinePage],
+    ['globe','Language',()=>settings('Language'),interfaceLanguages[pref('lang','en')]],
+    ['star','Theme',()=>settings('Theme')],
+    ['gear','Audio',()=>settings('Audio')],
+    ['gear','Display',()=>settings('Display')],
+    ['cloud','Updates',()=>settings('Updates')],
+    ['save','Backup and restore',()=>go('league',{view:'backup'})],
     ['cloud',online?'Online account': 'Cloud sign-in',onlinePage,cloudReady?'':'Pending'],
     ...(local&&!online?[['enter','Sign out',()=>{localStorage.removeItem(LOCAL_USER);location.reload()}]]:[])
    ];
@@ -64,7 +67,7 @@ export function setupProfile({navigate,show}){
    display('Account info',summary()+`<div class="player-stats">${[[s.kindStreak,'Day streak'],[s.stats.gamesPlayed,'Puzzles solved'],[p.coins,'Glow'],[p.prisms,'Prisms'],[Object.keys(s.progression.cups).length,'Trophies']].map(([n,label])=>`<div><b>${n}</b>${label}</div>`).join('')}</div>
    <p>${online?'Manage your cloud save in Online.':'This progress is on this device. Download a backup before clearing your browser.'}</p>
    <button class="pill-btn" id="my-face">Profile picture</button> <button class="pill-btn primary" id="my-save">Backup and restore</button> ${back}`);
-   el('my-face').onclick=()=>editFace(display,back,menu);el('my-save').onclick=onlinePage;
+   el('my-face').onclick=()=>editFace(display,back,menu);el('my-save').onclick=()=>go('league',{view:'backup'});
  }
  function plan(){
    const s=getState(),p=getProgression();

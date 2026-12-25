@@ -70,7 +70,7 @@ export function honors(){
  const list=[
  ['First light',s.stats.scrollCravingsBeat,1,'resets'],['Puzzle trail',s.stats.gamesPlayed,10,'puzzles solved'],
  ['Steady rhythm',s.best,7,'best streak'],['Full circle',days,30,'complete days'],
- ['Explorer',Object.keys(s.played||{}).length,20,'different games won'],['Rival runner',s.progression.botWins||0,5,'bot wins'],
+ ['Explorer',Object.keys(s.played||{}).length,25,'different games won'],['Rival runner',s.progression.botWins||0,5,'bot wins'],
  ['Guardian',p.level,5,'journey level'],['Collector',s.progression.owned.length,4,'worlds purchased'],
  ['Summit',p.level,500,'journey level'],['Constellation',Object.keys(s.progression.cups).length,10,'trophies']];
  const current=devicePlace(p.season.id,p.season.rankedPoints);

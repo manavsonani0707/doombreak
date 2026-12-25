@@ -5,7 +5,7 @@ import {range,shuffle,int} from './extraGames.js';
 const games=[
  ['pairs','Match Pairs','Memory','Turn over two cards. Matching pictures stay open.','memory'],
  ['order','Orbit Order','Focus','Find the numbers in order.','agility'],
- ['odd','Hidden Twin','Observation','Spot the odd symbol in five grids.','pattern'],
+ ['odd','Hidden Twin','Observation','Spot the odd symbol in a series of grids.','pattern'],
  ['light','Lantern Lake','Logic','Tap to switch the lights. Light the whole lake.','logic']
 ];
 export const arcade=games.map(([id,title,chip,desc,axis],i)=>({id,title,chip,desc,chipClass:['chip-sky','chip-sage','chip-coral','chip-butter'][i],mount(root,opts){
@@ -16,9 +16,9 @@ export const arcade=games.map(([id,title,chip,desc,axis],i)=>({id,title,chip,des
   const start=int(5+d*2)+1;const order=range(size).map(k=>start+skip*k);
   if(backwards)order.reverse();
   const tips=[
-    `Tap two cards. If they match, they stay open. If they flip back, remember their places. Find ${pairs} pairs.`,
+    `Tap two cards. If they match, they stay open. If they flip back, remember their places. Find ${pairs} pairs. You can miss ${pairs*3} times per board.`,
     `Tap ${order.slice(0,3).join(', ')} and keep going. ${backwards?'Subtract':'Add'} ${skip} each time.`,
-    'Tap the one shape that looks different. Find five in a row of grids.',
+    'Tap the one shape that looks different. Look for one tiny change.',
     'Tap a tile to flip it and its neighbours above, below, left and right. Make every tile a sun.'
   ];
   root.innerHTML=`<div class="section-header"><h2>${title}</h2><button class="pill-btn lake-hint">Show hint</button></div>
@@ -39,26 +39,25 @@ export const arcade=games.map(([id,title,chip,desc,axis],i)=>({id,title,chip,des
     b.onclick=()=>{
       if(finished||busy||b.disabled||first===n)return;
       playTap();
-      const guided=i===0&&first<0&&b.classList.contains('clue');
-      if(!guided)clues();else b.classList.remove('clue');
+      clues();
       if(i===0){
         b.textContent=values[n];b.classList.add('face-up');
         b.setAttribute('aria-label',`Card ${n+1}, ${values[n]}`);
-        if(first<0){first=n;say(guided?'Now tap the other outlined card.':'Find another '+values[n]+'. Tap a second card.');return}
+        if(first<0){first=n;say('Find another '+values[n]+'. Tap a second card.');return}
         const f=first;first=-1;
         if(values[f]===values[n]){
           b.disabled=cells[f].disabled=true;say(`Good match! ${++step} of ${pairs} pairs found.`);
           if(step===pairs)win();
         }else{
-          busy=true;mistakes++;say('Different pictures. Remember these two places.');
-          timer=setTimeout(()=>{hide(f);hide(n);busy=false;say('Try two more cards. '+step+' of '+pairs+' found.')},1250);
+          busy=true;if(++mistakes>pairs*3)return opts.fail();say('Different pictures. Remember these two places.');
+          timer=setTimeout(()=>{hide(f);hide(n);busy=false;say(step+' of '+pairs+' pairs · '+(pairs*3-mistakes)+' misses left.')},1250);
         }
       }else if(i===1){
-        if(values[n]!==order[step]){mistakes++;say('Look for '+order[step]);return}
+        if(values[n]!==order[step]){return opts.fail()}
         b.disabled=true;if(++step===size)win();else say('Next · '+order[step]);
       }else if(i===2){
-        if(n!==values){mistakes++;say('Check the curves and small marks.');return}
-        if(++step===5)win();else odd();
+        if(n!==values){return opts.fail()}
+        if(++step===opts.rounds)win();else odd();
       }else{
         flip(n);paint();if(values.every(Boolean))win();
       }
@@ -70,7 +69,7 @@ export const arcade=games.map(([id,title,chip,desc,axis],i)=>({id,title,chip,des
   const sets=i!==2?[]:fresh(id,()=>shuffle(['○◎','♧♤','✧✦','↖↗','◇◈','PQ','●◉','bd','✚✖','69','⊕⊗','☀☼','▼▽','↺↻','♀♂','○◌','▥▤','⊂⊃','┐┌','↘↙','≠≈','✩✪','Z2','MΝ','∧∨','◧◨']));
   function odd(){
     const [a,b]=Array.from(sets[step]);values=int(size);
-    cells.forEach((el,n)=>el.textContent=n===values?b:a);say('Grid '+(step+1)+' / 5');
+    cells.forEach((el,n)=>el.textContent=n===values?b:a);say('Grid '+(step+1)+' / '+opts.rounds);
   }
   function flip(n){
     solution=solution.includes(n)?solution.filter(x=>x!==n):solution.concat(n);
@@ -94,18 +93,8 @@ export const arcade=games.map(([id,title,chip,desc,axis],i)=>({id,title,chip,des
   }
   hint.onclick=()=>{
     if(finished||busy)return;
-    clues();playTap('hint');mistakes++;
-    if(i===0){
-      const a=first<0?cells.findIndex(c=>!c.disabled):first;
-      const b=values.findIndex((v,k)=>v===values[a]&&k!==a);
-      if(first<0)cells[a].classList.add('clue');
-      cells[b].classList.add('clue');
-      say(first<0?'Tap the two outlined cards to see a match.':'Tap the outlined card. It matches '+values[a]+'.');
-    }else{
-      const k=i===1?values.indexOf(order[step]):i===2?values:solution[0];
-      cells[k].classList.add('clue');
-      say(i===1?'Next number is '+order[step]+'.':i===2?'Look at the outlined symbol.':'Switch the outlined lantern next.');
-    }
+    clues();playTap('hint');
+    say(['Start in one corner. Turn over two nearby cards and remember one picture at a time.',backwards?'Work from largest to smallest.':'Look for the smallest number still in play.','Cover half the board with your hand. Scan each row for a different edge.','Try clearing the top row by pressing directly below each dark cell. Repeat row by row.'][i]);
   };
   return ()=>{finished=true;clearTimeout(timer)}
 }}));

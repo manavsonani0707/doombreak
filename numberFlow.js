@@ -54,7 +54,7 @@ function buildComparePuzzle(level) {
   };
 }
 
-export function mountNumberFlow(container, { onComplete, markBrainSpark = true, win = recordGameWin, level = getEffectiveLevel() } = {}) {
+export function mountNumberFlow(container, { fail, onComplete, markBrainSpark = true, win = recordGameWin, level = getEffectiveLevel() } = {}) {
   const useCompare = Math.random() > 0.5;
 
   if (useCompare) {
@@ -70,7 +70,7 @@ export function mountNumberFlow(container, { onComplete, markBrainSpark = true, 
         </div>
         <button type="button" class="pill-btn" id="nf-hint-btn">Show hint</button>
       </div>
-      <div class="feedback-note" id="nf-hint" hidden>Work out both expressions one step at a time. Multiply first. The first result is ${puz.valA}. Is the second larger?</div>
+      <div class="feedback-note" id="nf-hint" hidden>Work out both expressions one step at a time. Multiply first. Compare the totals after multiplication.</div>
 
       <div class="choice-stack" style="margin-top:18px;">
         <button type="button" class="choice-btn" data-side="A" style="text-align:center; font-size:1.25rem; font-family:var(--font-display);">${puz.eqA}</button>
@@ -108,6 +108,7 @@ export function mountNumberFlow(container, { onComplete, markBrainSpark = true, 
         } else {
           attempts += 1;
           btn.classList.add('gentle-wrong');
+          if(fail)return fail();
           document.dispatchEvent(new CustomEvent('frosta-miss',{detail:'number'}));
           playGentleNudge();
           container.querySelector('#nf-feedback').innerHTML = `<div class="feedback-note">${pickLine('miss')}</div>`;
@@ -136,7 +137,7 @@ export function mountNumberFlow(container, { onComplete, markBrainSpark = true, 
       </div>
       <p class="small muted">Tap two numbers. Keep a pair if they add up to ${puz.target}; otherwise try another pair.</p>
       <button type="button" class="pill-btn" id="nf-hint-btn">Show hint</button>
-      <div class="feedback-note" id="nf-hint" hidden>${selectedIndices.length?'Look for '+(puz.target-puz.bubbles[selectedIndices[0]])+'. If it is missing, tap your first number to put it back.':'Subtract a bubble from '+puz.target+'. Look for the answer in another bubble.'}</div>
+      <div class="feedback-note" id="nf-hint" hidden>${selectedIndices.length?'Subtract your first pick from the target. Tap it again to undo.':'Subtract a bubble from '+puz.target+'. Look for the answer in another bubble.'}</div>
 
       <div class="bubble-grid">
         ${puz.bubbles
@@ -206,6 +207,7 @@ export function mountNumberFlow(container, { onComplete, markBrainSpark = true, 
           }
         } else {
           mistakes += 1;
+          if(fail)return fail();
           document.dispatchEvent(new CustomEvent('frosta-miss',{detail:'number'}));
           playGentleNudge();
           selectedIndices = [];

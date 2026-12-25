@@ -171,8 +171,8 @@ state.daily.owners = state.daily.owners || {};
 for(const task of ['scrollBreaker','brainSpark','microHabit']){
   if(state.daily[task] && !state.daily.owners[task])state.daily.owners[task]=state.heroId;
 }
-export const prices=Object.freeze({neutral:0,doom:0,thor:0,cap:0,kite:60,forge:100,veil:150,dusk:220,crag:290,pixel:380,rime:500,nori:650});
-export const prismPrices=Object.freeze({kite:35,forge:50,veil:75,dusk:100,crag:135,pixel:165,rime:200,nori:240});
+export const prices=Object.freeze({neutral:0,doom:0,thor:0,cap:0,kite:110,forge:175,veil:250,dusk:340,crag:460,pixel:590,rime:740,nori:950});
+export const prismPrices=Object.freeze({kite:55,forge:80,veil:110,dusk:145,crag:180,pixel:220,rime:265,nori:310});
 function purchases(list){
   return Object.keys(prices).filter(id=>prices[id]>0&&Array.isArray(list)&&list.includes(id));
 }
@@ -194,27 +194,59 @@ export function purchase(id,key='coins'){
   setHero(id);
   return true;
 }
-export function scoreboard(){
-  const rows=[];
-  for(const player of [{id:'',name:'Guest'},...profiles()]){
-    const key=storageKey(player.id);
-    try{
-      const current=key===STORAGE_KEY;
-      const s=current?getState():JSON.parse(localStorage.getItem(key));
-      if(!s?.progression)continue;
-      const p=s.progression;
-      rows.push({name:player.name,current,level:journey(p).level,wins:Number(s.stats.totalWins)||0,rp:p.season?.id===currentSeasonId()?Number(p.season.rankedPoints)||0:0});
-    }catch{}
-  }
-  return rows;
+export const rewardRows={
+ coins:{scrollBreaker:'Finish a reset · 5',brainSpark:'Meet your puzzle goal · 5',microHabit:'Finish your habit · 5',day:'All three daily targets · 10',games:'Win a game · 1–4',bot:'Beat a bot · 2–8',legend:'Legendary League · 12',mirror:'Mirror League · 6',bridge:'Bridge League · 7',trial:'Clear a level trial · 5',boss:'Defeat a boss · 50',cup:'Earn a milestone trophy · 10–25'},
+ prisms:{trio:'Clear all three daily leagues · 3',boss:'Defeat a boss · 5',cup:'Reach 5, 15, 30 or 50 ranked wins · 8'}
+};
+export const ornaments={bloom:['Daisy chain','coins',45,'✿'],moons:['Moon lanterns','prisms',18,'☾'],hearts:['Heart balloons','coins',85,'♥']};
+function extras(p){
+ const pending={};
+ for(const [key,rows] of Object.entries(rewardRows))for(const id of Object.keys(rows)){
+   const tag=key+'-'+id,v=p.pending?.[tag];
+   if(Number.isSafeInteger(v)&&v>0)pending[tag]=v;
+ }
+ const decor=Object.keys(ornaments).filter(id=>Array.isArray(p.decor)&&p.decor.includes(id));
+ return {pending,decor,wear:decor.includes(p.wear)?p.wear:''};
 }
+Object.assign(path,extras(path));
+function queue(id,n,key='coins'){id=key+'-'+id;if(n>0)path.pending[id]=(path.pending[id]||0)+n}
+export function waiting(key){
+ return Object.keys(rewardRows[key]).reduce((sum,id)=>sum+(path.pending[key+'-'+id]||0),0);
+}
+export function totalGlow(){return path.coins+waiting('coins')}
+function transact(changes){
+ if(sessionOnly)return false;
+ try{
+  const old=JSON.parse(localStorage.getItem(STORAGE_KEY))?.progression;
+  if(old&&((old.prisms??100)!==path.prisms||old.coins!==path.coins||JSON.stringify(extras(old))!==JSON.stringify(extras(path))))return false;
+  localStorage.setItem(STORAGE_KEY,JSON.stringify({...state,progression:{...path,...changes}}));
+ }catch{return false}
+ Object.assign(path,changes);emit();return true;
+}
+export function claim(key,id){
+ if(!Object.hasOwn(rewardRows,key)||!Object.hasOwn(rewardRows[key],id))return false;
+ const tag=key+'-'+id,amount=path.pending[tag];
+ if(!amount)return false;
+ const pending={...path.pending};delete pending[tag];
+ return transact({pending,[key]:path[key]+amount});
+}
+export function decorate(id){
+ if(!Object.hasOwn(ornaments,id))return false;
+ if(path.decor.includes(id))return transact({wear:path.wear===id?'':id});
+ const [,key,cost]=ornaments[id];
+ return path[key]>=cost&&transact({[key]:path[key]-cost,decor:[...path.decor,id],wear:id});
+}
+export function friendlyCup(){
+ if(!path.cups.friendly){cup('friendly','Link League Champion',0);emit()}
+}
+
 function award(task,base=1){
   const id=state.heroId;
   state.points[id]=(state.points[id]||0)+1;
   const fresh=task && !state.daily.owners?.[task];
-  const xp=fresh?12:0, coins=(fresh?5:0)+base;
+  const xp=fresh?12:0;
   state.progression.xp=Math.min(MAX_XP,state.progression.xp+xp);
-  state.progression.coins=(state.progression.coins||0)+coins;
+  if(fresh)queue(task,5);queue('games',base);
   state.progression.season.xp+=xp;
 
   if(task){
@@ -226,9 +258,9 @@ let sessionOnly=false;
 const listeners = new Set();
 // Resolve positions against both current and rolled-over profiles, independent of login order.
 export function devicePlace(season,points){
- if(!points||account())return null;
+ if(!points||account()||!localUser())return null;
  let place=1;
- for(const id of ['',...profiles().map(p=>p.id)]){
+ for(const id of profiles().map(p=>p.id)){
   const key=storageKey(id);
   if(key===STORAGE_KEY)continue;
   try{
@@ -302,7 +334,7 @@ function emit() {
   sync(state);
   if(countTasks(state.daily)===3&&!state.daily.completionBonus){
     state.daily.completionBonus=true;
-    state.progression.xp=Math.min(MAX_XP,state.progression.xp+10);state.progression.coins+=10;
+    state.progression.xp=Math.min(MAX_XP,state.progression.xp+10);queue('day',10);
     state.progression.season.xp+=10;
   }
   if(!wasDone && state.kindStreak && countTasks(state.daily)===3 && !state.newPlayer && !state.rating.value && !state.rating.dismissed && state.rating.last!==state.daily.date) state.rating.pending=true;
@@ -324,7 +356,8 @@ function cup(key,title,coins,prisms=0){
   const p=state.progression;
   if(p.cups[key])return;
   p.cups[key]={title,date:todayKey()};
-  p.coins+=coins;p.prisms+=prisms;
+  const group=key.startsWith('boss')?'boss':'cup';
+  queue(group,coins);queue(group,prisms,'prisms');
 }
 function ranked(points){
   const season=state.progression.season;
@@ -342,7 +375,7 @@ export function passLevel(level) {
   if(!p.ready||level!==p.level+1)return false;
   state.progression.cleared=level;
   if(p.bossReady)cup('boss'+level,'Guardian '+level,50,5);
-  else state.progression.coins+=5;
+  else queue('trial',5);
   emit();
   return true;
 }
@@ -351,8 +384,8 @@ export function eventVictory(id){
   const s=getState();
   if(!Object.hasOwn(eventPay,id)||s.daily.events?.[id])return 0;
   s.daily.events={...s.daily.events,[id]:true};
-  s.progression.coins+=eventPay[id];
-  if(Object.keys(eventPay).every(k=>s.daily.events[k]))s.progression.prisms+=3;
+  queue(id,eventPay[id]);
+  if(Object.keys(eventPay).every(k=>s.daily.events[k]))queue('trio',3,'prisms');
   cup('event-'+id,{legend:'Legendary Hourglass',mirror:'Mirror Medal',bridge:'Bridge Builder'}[id],0);
   emit();
   return eventPay[id];
@@ -366,7 +399,7 @@ export function botVictory(difficulty,mode,seasonId){
   cup('bot'+difficulty,['Brook Cup','Ridge Cup','Summit Cup'][difficulty],10);
   const rated=mode==='ranked'&&p.season.id===seasonId;
   const base=botPay(difficulty,rated?'ranked':'normal');
-  p.coins+=base;
+  queue('bot',base);
   if(rated)ranked(10+difficulty*5);
   emit();
   return base;
@@ -449,13 +482,14 @@ export function recordGameWin({ axis, solvedFirstTry = true, markBrainSpark = tr
   const cleared=solved>=day.goal;
   const rated=mode==='ranked'&&seasonId===state.progression.season.id;
   const base=rated?(solvedFirstTry?4:2):1;
-  const before=state.progression.coins;
+  const before=totalGlow();
   award(markBrainSpark && cleared ? 'brainSpark' : null,base);
   const nextDaily={...day,solved,brainSpark:cleared};
   if(game){
     state.played ||= {};
     state.played[game]=(state.played[game]||0)+1;
     if(Object.keys(state.played).length>=20)cup('explorer','Arcade Explorer',25);
+    if(Object.keys(state.played).length>=25)cup('all25','Island Pathfinder',25);
   }
 
 
@@ -488,7 +522,7 @@ export function recordGameWin({ axis, solvedFirstTry = true, markBrainSpark = tr
   };
   if(rated)ranked(solvedFirstTry?20:10);
   emit();
-  return {base,bonus:state.progression.coins-before-base};
+  return {base,bonus:totalGlow()-before-base};
 }
 
 export function recordScrollBreakerWin({ trigger = 'autopilot', seconds = 0 }) {
@@ -546,16 +580,16 @@ export function cleanSave(s,cloud=false) {
   const season=id=>typeof id==='string'&&/^\d{4}-(01|03|05|07|09|11)$/.test(id);
   const safeId=k=>/^[a-zA-Z0-9-]{1,45}$/.test(k)&&!(k in Object.prototype);
   const current=season(p.season?.id)?p.season:freshSeason();
-  base.progression={owned:purchases(p.owned),xp:p.xp,cleared:p.cleared,coins:n(p.coins),prisms:p.prisms==null?100:n(p.prisms),botWins:n(p.botWins),
+  base.progression={...extras(p),owned:purchases(p.owned),xp:p.xp,cleared:p.cleared,coins:n(p.coins),prisms:p.prisms==null?100:n(p.prisms),botWins:n(p.botWins),
     season:{id:current.id,xp:n(current.xp),rankedPoints:n(current.rankedPoints),rankedWins:n(current.rankedWins),trophies:Array.isArray(current.trophies)?current.trophies.slice(0,10).map(v=>str(v)):[]},
     cups:map(p.cups,safeId,v=>({date:validDate(v.date)?v.date:'',title:str(v.title)}),1000),
     past:Array.isArray(p.past)?p.past.filter(v=>season(v?.id)).slice(0,120).map(v=>({id:v.id,place:n(v.place)||null,points:n(v.points),wins:n(v.wins)})):[]};
   base.heroId=ids.includes(s.heroId)?s.heroId:'neutral';
   base.points=map(s.points,k=>ids.includes(k),v=>n(v));
-  base.played=map(s.played,safeId,v=>n(v),20);
+  base.played=map(s.played,safeId,v=>n(v),25);
   base.history=map(s.history,validDate,v=>n(v,3));
   base.journal=map(s.journal,validDate,(v,date)=>({date,reset:!!v.reset,puzzle:!!v.puzzle,habit:cloud?(v.habit?'Habit completed':''):str(v.habit)}));
-  base.daily={events:map(d.events,k=>Object.hasOwn(eventPay,k),v=>v===true),date:d.date,scrollBreaker:!!d.scrollBreaker,brainSpark:!!d.brainSpark,microHabit:!!d.microHabit,goal:n(d.goal,4,1),solved:n(d.solved,4),pick:n(d.pick,19),chosen:!!d.chosen,completionBonus:!!d.completionBonus,
+  base.daily={events:map(d.events,k=>Object.hasOwn(eventPay,k),v=>v===true),date:d.date,scrollBreaker:!!d.scrollBreaker,brainSpark:!!d.brainSpark,microHabit:!!d.microHabit,goal:n(d.goal,4,1),solved:n(d.solved,4),pick:n(d.pick,24),chosen:!!d.chosen,completionBonus:!!d.completionBonus,
     owners:map(d.owners,k=>['scrollBreaker','brainSpark','microHabit'].includes(k),v=>ids.includes(v)?v:base.heroId)};
   base.habit=cloud&&s.habit?.id==='custom'?{id:'daily',title:'Choose a personal habit using Swap',sub:'Your custom habit stays on your device'}:
     {id:str(s.habit?.id,20),title:str(s.habit?.title),sub:str(s.habit?.sub)};

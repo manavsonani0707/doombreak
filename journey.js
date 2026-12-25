@@ -55,7 +55,7 @@ export function dailyPlan(s) {
   const minutes=2+effort*2;
   const habits=[
     'Put your phone away for '+minutes+' minutes while you eat',
-    'Read '+(1+effort)+' pages away from your phone',
+    'Read '+(1+effort)+(effort?' pages away':' page away')+' from your phone',
     'Spend '+minutes+' quiet minutes outdoors or by a window',
     'Write down '+(1+Math.floor(effort/3))+' things you want to finish today',
     'Leave your phone out of reach for '+minutes+' minutes before bed',
@@ -64,5 +64,5 @@ export function dailyPlan(s) {
   ];
   const goal=level<3 ? 1 : level<35 ? 2 : level<175 ? 3 : 4;
   return {level,goal,habit:{id:'daily',title:habits[index%habits.length],sub:'Today’s suggestion'},
-    pick:(index+level)%20,effort};
+    pick:(index+level)%25,effort};
 }

@@ -4,7 +4,7 @@ import {eventGame,eventsMenu} from './events.js';
 import {friend} from './duel.js';
 import {shop,scores} from './shop.js';
 import {badge} from './badges.js';
-import {localUser,account,getState,getProgression,setMode,botPay,botVictory,passLevel} from './state.js';
+import {localUser,account,getState,getProgression,setMode,totalGlow,botPay,botVictory,passLevel} from './state.js';
 import {seasonRank,seasonSchedule,seasonName,tiers,threshold} from './journey.js';
 import {trial,levelDeck} from './trials.js';
 import {playTap,playWin,playGentleNudge} from './sound.js';
@@ -24,10 +24,11 @@ export function journeyCard(){
   const p=getProgression();
   return `<section class="card db-journey">
     <div class="db-split"><div><div class="kicker">Your journey</div><h2>Level ${p.level} <small>/ 500</small></h2></div>
-    <strong class="wallet"><span aria-hidden="true">✦</span> ${p.coins} Glow</strong></div>
+    <strong class="wallet">${p.xp} XP</strong></div>
     <progress value="${p.progress}" max="100" aria-label="Progress to the next trial"></progress>
     <div class="db-split"><span class="small muted">${p.level===500?'Journey complete':p.ready?(p.bossReady?'Boss ready':'Trial ready')+' · Level '+(p.level+1):p.nextLevelXp+' XP to your next trial · Boss at '+p.nextBoss}</span>
     <div class="play-tools">${p.ready?'<button class="pill-btn primary" data-go="trial">Play now</button>':''}
+    ${p.level<500&&!p.bossReady?'<button class="pill-btn" data-go="boss">Practice boss '+p.nextBoss+'</button>':''}
     <button class="pill-btn badge-btn" data-go="season">${getState().rankMode==='ranked'?badge(p.rank.name,27)+p.rank.name+' · ':''}Season</button></div></div></section>`;
 }
 export function modePicker(){
@@ -49,12 +50,13 @@ export function renderLeague(root,{navigate,view='league',ticket}){
     if(['legend','mirror','bridge'].includes(page)){
       dispose=eventGame(panel,page,draw,ticket);ticket=null;window.scrollTo(0,0);return
     }
-    if(page==='friend'){friend(panel,draw,ticket);ticket=null;return}
+    if(page==='friend'){dispose=friend(panel,draw,ticket);ticket=null;return}
+    if(page==='backup'){dispose=onlinePanel(panel,false,true);return}
     if(page==='shop')return shop(panel,navigate);
-    if(page==='scores')return scores(panel,draw);
+    if(page==='scores'){dispose=scores(panel,draw);return}
     if(page==='online'||page==='global'){
-      panel.innerHTML='<div class="play-tools"><button class="pill-btn primary" id="race">Legendary League</button><button class="pill-btn" id="invite">Challenge a friend</button></div><div id="network"></div>';
-      q('#race').onclick=()=>draw('legend');
+      panel.innerHTML='<section class="card"><div class="kicker">Link league</div><h1>Play a friend</h1><p>Pick the difficulty, number of questions and clock. Play first, then send your challenge.</p><button class="pill-btn primary" id="invite">Create challenge</button></section><div id="network"></div>';
+
       q('#invite').onclick=()=>draw('friend');
       dispose=onlinePanel(q('#network'),page==='global');return
     }
@@ -72,19 +74,22 @@ export function renderLeague(root,{navigate,view='league',ticket}){
       q('#all-medals').onclick=()=>{document.getElementById('profile').click();document.querySelector('#sheet [data-entry].medal-link')?.click()};
       return;
     }
-    if(page==='trial'){
+    if(page==='trial'||page==='boss'){
       const dest=p.level+1;
       const start=Math.floor((Math.min(499,p.level)-1)/5)*5+1;
       panel.innerHTML=`${journeyCard()}<section class="card">
       <div class="kicker">Chapter ${Math.ceil(start/5)} of 100</div><h1>${p.level===500?'All guardians defeated':dest%5===0?'Guardian of level '+dest:'Next stop · Level '+dest}</h1>
       <div class="level-rail">${Array.from({length:5},(_,k)=>`<div class="${start+k<=p.level?'lit':''}">${start+k===p.level?'You':start+k}${k===4?' ★':''}</div>`).join('')}</div>
-      <p>${p.level===500?'All 500 levels complete.':dest%5===0?'Boss round! Review previous skills and solve three harder questions. You can miss once.':'Answer two questions to level up. You can retry as often as you like.'}</p>
+      <p>${p.level===500?'All 500 levels complete.':dest%5===0?'Boss round! Review previous skills and solve three harder questions. Three attempts. A mistake restarts the trial.':'Clear the trial to level up. You have three attempts.'}</p>
       <p class="small muted">Each new daily target earns 12 XP. Finish all three for 10 more. At 46 XP a day, the path takes 1,095 full days. Extra XP waits for you if a trial takes longer.</p>
       <button class="pill-btn primary" id="start-trial">${p.ready?'Enter level '+dest:'Practice a trial'}</button>
+      <article class="boss-banner">${crest}<div><div class="kicker">Guardian challenge · ${Math.floor(p.level/5)} / 100</div><h2>Boss level ${Math.min(500,p.nextBoss)}</h2><p>Review past skills, then face three harder puzzles. Win 50 Glow, 5 Prisms and a trophy on your first official clear.</p><button class="pill-btn primary" id="boss-start">${p.bossReady?'Fight boss':'Practice boss'}</button></div></article>
       <details><summary>All 100 boss levels</summary><div class="calendar-scroll">${Array.from({length:100},(_,k)=>{const n=(k+1)*5;return `<div>Guardian ${n} · ${n<=p.level?'Cleared':threshold(n)+' XP'}</div>`}).join('')}</div></details></section>`;
-      const begin=()=>play(panel,{level:Math.min(500,dest),practice:!p.ready,back:()=>draw('trial')});
+      const begin=()=>dispose=play(panel,{level:Math.min(500,dest),practice:!p.ready,back:()=>draw('trial')});
       q('#start-trial').onclick=begin;
-      root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>b.dataset.go==='trial'?begin():draw('season'));
+      q('#boss-start').onclick=()=>dispose=play(panel,{level:Math.min(500,p.nextBoss),practice:!p.bossReady,back:()=>draw('trial')});
+      if(page==='boss'){q('#boss-start').click();return}
+      root.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>b.dataset.go==='trial'?begin():draw(b.dataset.go));
       return;
     }
     panel.innerHTML=`${s.rankMode==="ranked"?`<section class="card league-hero"><div>${badge(rank.name,94)}</div><div><div class="kicker">Offline league · <span translate="no">${season.name}</span></div>
@@ -100,8 +105,8 @@ export function renderLeague(root,{navigate,view='league',ticket}){
     </section>
     <section class="card"><div class="db-split"><h2>Trophy shelf</h2><b>${Object.keys(s.progression.cups).length} won</b></div>
       <div class="cup-list"></div>
-      <p class="small muted">Beat a bot, clear a boss or try all 20 games. Earn each cup once.</p>
-      <p class="small">${Object.keys(s.played||{}).length} / 20 games won · ${s.progression.botWins||0} bots beaten · ${p.coins} Glow coins</p>
+      <p class="small muted">Beat a bot, clear a boss or try all 25 games. Earn each cup once.</p>
+      <p class="small">${Object.keys(s.played||{}).length} / 25 games won · ${s.progression.botWins||0} bots beaten · ${p.coins} Glow coins</p>
       <button class="pill-btn" id="arcade">Browse games</button>
     </section>`;
     for(const cup of Object.values(s.progression.cups).reverse()){
@@ -116,7 +121,7 @@ export function renderLeague(root,{navigate,view='league',ticket}){
     q('#friends').onclick=()=>draw('friend');
     q('#real').onclick=()=>draw('online');
     root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{setMode(b.dataset.mode);draw('league')});
-    root.querySelectorAll('[data-bot]').forEach(b=>b.onclick=()=>play(panel,{bot:+b.dataset.bot,mode:s.rankMode,level:p.level,back:()=>draw('league')}));
+    root.querySelectorAll('[data-bot]').forEach(b=>b.onclick=()=>dispose=play(panel,{bot:+b.dataset.bot,mode:s.rankMode,level:p.level,back:()=>draw('league')}));
   }
   draw(view);
   const refresh=()=>{if(root.querySelector('.season-view,.league-hero')&&getState().progression.season.id!==drawn)draw(root.querySelector('.season-view')?'season':'league')};
@@ -129,15 +134,21 @@ function play(panel,{level,bot,mode,practice,back}){
   panel.parentElement.dataset.league='battle';soundtrack();
   const duel=bot!==undefined, boss=!duel&&level%5===0;
   const title=duel?bots[bot]+' · '+mode:(practice?'Practice · ':'')+(boss?'Guardian ':'Level ')+level;
-  const deck=duel?Array.from({length:7},(_,i)=>fresh('bot',()=>trial(level+bot*20+(mode==='ranked'?40:0),i+Math.floor(Math.random()*12),bot),q=>q.question)):levelDeck(level);
+  let deck=duel?Array.from({length:7},(_,i)=>fresh('bot',()=>trial(level+bot*20+(mode==='ranked'?40:0),i+Math.floor(Math.random()*12),bot),q=>q.question)):levelDeck(level);
   const seasonId=getProgression().season.id;
-  let index=0,correct=0,opponent=0;
+  let index=0,correct=0,opponent=0,tries=3,clock;
+  function retry(msg){
+    clearInterval(clock);tries--;
+    panel.innerHTML=`<section class="card contest"><h2>${msg}</h2><p>${tries?'Restart from question 1 · '+tries+' attempts left':'All attempts used. Your level is safe.'}</p><button id="retry" class="pill-btn primary">${tries?'Try again':'Back to Levels'}</button></section>`;
+    q('#retry').onclick=tries?()=>{index=correct=0;deck=levelDeck(level);draw()}:back;
+  }
   const q=s=>panel.querySelector(s);
   function draw(){
     const card=deck[index];
     panel.innerHTML=`<section class="card contest">
       <div class="db-split"><span class="kicker">${title}</span><button class="link" id="leave">Leave</button></div>
       <div class="db-split"><strong>${index+1} / ${deck.length} · ${card.topic}</strong>${duel?'You '+correct+' · '+bots[bot]+' '+opponent:'Correct '+correct}</div>
+      <div class="run-line">${boss?'<strong>Boss · '+(index<deck.length-3?'Review':'Final phase')+'</strong>':''}${duel?'':'Try '+(4-tries)+' / 3'}<time role="timer"></time></div>
       <p class="riddle">${card.question}</p>
       <div class="answers">${card.choices.map((x,k)=>`<button class="choice-btn" data-answer="${k}">${x}</button>`).join('')}</div>
       <button class="pill-btn" id="hint">Show hint</button><p role="status"></p>
@@ -145,12 +156,23 @@ function play(panel,{level,bot,mode,practice,back}){
     q('#leave').onclick=back;
     q('#hint').onclick=()=>{q('[role=status]').textContent=card.hint;playTap('hint')};
     const answers=panel.querySelectorAll('[data-answer]');
-    answers.forEach(b=>b.onclick=()=>{
-      if(b.disabled)return;
+    const deadline=performance.now()+1000*(duel?35:boss?40-Math.floor(level/30):50);
+    function tick(){
+      const left=Math.max(0,Math.ceil((deadline-performance.now())/1000));
+      q('time').textContent=left+'s';
+      if(!left)answer(null);
+    }
+    clock=setInterval(tick,250);tick();
+    answers.forEach(b=>b.onclick=()=>answer(b));
+    function answer(b){
+      clearInterval(clock);
+      if(performance.now()>=deadline)b=null;
+      if(!duel&&(!b||+b.dataset.answer!==card.answer))return retry(b?'Incorrect answer':'Time’s up');
+      if(b?.disabled)return;
       answers.forEach(a=>a.disabled=true);
-      const right=+b.dataset.answer===card.answer;
+      const right=b&&+b.dataset.answer===card.answer;
       answers[card.answer].classList.add('correct');
-      if(right){correct++;playTap()}else{playGentleNudge();b.classList.add('gentle-wrong')}
+      if(right){correct++;playTap()}else{playGentleNudge();b?.classList.add('gentle-wrong')}
       const rival=duel&&Math.random()<[.35,.60,.83][bot];
       if(rival)opponent++;
       q('#hint').hidden=true;
@@ -159,17 +181,17 @@ function play(panel,{level,bot,mode,practice,back}){
       const end=index===deck.length||(!duel&&index-correct>(boss?1:0));
       const next=q('#next');next.hidden=false;next.textContent=end?'Show result':'Next';
       if(end){
-        const won=duel?correct>opponent:correct>=deck.length-(boss?1:0);
+        const won=duel?correct>opponent:correct===deck.length;
         let reward='';
         if(won){
           playWin();
           if(duel){
-            const before=getProgression().coins;
+            const before=totalGlow();
             const base=botVictory(bot,mode,seasonId);
-            const bonus=getProgression().coins-before-base;
+            const bonus=totalGlow()-before-base;
             reward=cups[bot]+' · +'+base+' Glow'+(bonus?' + '+bonus+' bonus':'')+(mode==='ranked'&&seasonId===getProgression().season.id?' · +'+(10+5*bot)+' RP':'');
           }
-          else if(!practice&&passLevel(level))reward='Level '+level+' unlocked · +'+(boss?50:5)+' Glow';
+          else if(!practice&&passLevel(level))reward='Level '+level+' unlocked · +'+(boss?'50 Glow · +5 Prisms':'5 Glow')+' to claim';
           else reward='Practice complete';
         }
         next.onclick=()=>{
@@ -180,7 +202,7 @@ function play(panel,{level,bot,mode,practice,back}){
         }
       }else next.onclick=draw;
       next.focus({preventScroll:true});
-    });
+    }
   }
-  draw();
+  draw();return ()=>clearInterval(clock);
 }

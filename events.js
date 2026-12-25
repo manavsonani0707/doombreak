@@ -8,7 +8,7 @@ const entries=[
  ['bridge','Bridge League','Put the operations in the right order.','M3 17h42M6 10v30m36-30v30M6 35q18-32 36 0M3 41h42']
 ];
 const name=id=>entries.find(v=>v[0]===id)[1];
-function prize(id){return getState().daily.events?.[id]?'✓ Collected today':'+'+eventPay[id]+' Glow'}
+function prize(id){return getState().daily.events?.[id]?'✓ Earned today':'+'+eventPay[id]+' Glow'}
 export function eventsMenu(){
  return `<section class="festival"><div class="db-split"><h2>Daily leagues</h2><small>${Object.keys(eventPay).reduce((sum,id)=>sum+(getState().daily.events?.[id]?eventPay[id]:0),0)} / 25 Glow · 3 Prisms</small></div>
  <div class="event-grid">${entries.map(([id,label,desc,path])=>`<button data-event="${id}" class="event-tile ${id}"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg><strong>${label}</strong><span>${desc}</span><b>${prize(id)}</b></button>`).join('')}</div>
@@ -24,8 +24,16 @@ export function readRace(hash){
 }
 export function eventGame(panel,id,draw,ticket){
  const q=s=>panel.querySelector(s);
- let timer,dead=false;
- const stop=()=>{clearInterval(timer);dead=true};
+ let timer,dead=false,watch,until=0;
+ function countdown(restart){
+   clearInterval(watch);until=performance.now()+150000;
+   watch=setInterval(()=>{
+     const t=Math.ceil((until-performance.now())/1000);
+     if(t<=0){clearInterval(watch);clearInterval(timer);restart();return}
+     const badge=q('time');if(badge&&badge.textContent!==t+'s')badge.textContent=t+'s';
+   },200);
+ }
+ const stop=()=>{clearInterval(timer);clearInterval(watch);dead=true};
  function page(body){
   panel.innerHTML=`<section class="card event-play contest ${id}"><div class="db-split"><strong>${name(id)}</strong><button class="link" id="event-exit">Back to League</button></div>${body}</section>`;
   q('#event-exit').onclick=()=>draw('league');
@@ -36,9 +44,10 @@ export function eventGame(panel,id,draw,ticket){
  }
  function payout(){
   const n=eventVictory(id);
-  return n?'+'+n+' Glow · Trophy earned':'Today’s reward is already yours.';
+  return n?'+'+n+' Glow to claim · Trophy earned':'Today’s reward is already yours.';
  }
  function end(win,detail){
+  clearInterval(watch);clearInterval(timer);
   page(`<h1>${win?'League cleared':'Try again'}</h1><p>${detail}</p><p>${win?payout():'No coins lost.'}</p><button class="pill-btn primary" id="event-again">Play again</button>`);
   q('#event-again').onclick=()=>draw(id);
  }
@@ -115,12 +124,17 @@ export function eventGame(panel,id,draw,ticket){
  if(id==='legend')legendary();
  if(id==='mirror')begin('Remember the glowing squares. When they disappear, tap their reflections across the middle line, last one first. Clear three rounds.',()=>{
   let round=0,lives=3;
+  function miss(){
+    if(--lives<=0)return end(false,'Three attempts used. Start from the last light next time.');
+    round=0;countdown(miss);pattern();q('#cue').textContent='Restarting at round 1. Watch the lights.';
+  }
+  countdown(miss);
   function pattern(){
    const sequence=fresh("mirror"+round,()=>{const sequence=[];
    while(sequence.length<round+2){const n=Math.floor(Math.random()*6);if(!sequence.includes(n))sequence.push(n)}
    return sequence},JSON.stringify,12);
    const reflected=sequence.map(n=>Math.floor(n/2)*4+3-n%2).reverse();
-   page(`<h2>Round ${round+1} / 3 · ${lives} lives</h2><p id="cue">Watch the left side</p><div class="reflection">${Array.from({length:12},(_,i)=>`<button aria-label="Row ${1+Math.floor(i/4)}, column ${1+i%4}" data-square="${i}" disabled></button>`).join('')}</div>
+   page(`<time role="timer"></time><h2>Round ${round+1} / 3 · ${lives} lives</h2><p id="cue">Watch the left side</p><div class="reflection">${Array.from({length:12},(_,i)=>`<button aria-label="Row ${1+Math.floor(i/4)}, column ${1+i%4}" data-square="${i}" disabled></button>`).join('')}</div>
     <button class="link" disabled id="mirror-hint">Show hint</button>`);
    const cells=panel.querySelectorAll('[data-square]');
    let step=0,index=0;
@@ -135,22 +149,23 @@ export function eventGame(panel,id,draw,ticket){
     const n=sequence[step++];cells[Math.floor(n/2)*4+n%2].classList.add('flash');
    }
    flash();timer=setInterval(flash,900);
-   q('#mirror-hint').onclick=()=>cells[reflected[index]].classList.add('flash');
+   q('#mirror-hint').onclick=()=>q('#cue').textContent='Last flash first. Keep its row and mirror its distance from the centre.';
    cells.forEach((b,n)=>b.onclick=()=>{
     if(b.disabled)return;
-    if(n!==reflected[index]){
-     if(--lives===0)return end(false,'The last light goes first. Match its distance from the line.');
-     q('h2').textContent='Round '+(round+1)+' / 3 · '+lives+' lives';
-     q('#cue').textContent='Check the row and its distance from the line.';return;
-    }
+    if(n!==reflected[index]||performance.now()>=until)return miss();
     b.disabled=true;b.textContent='✓';b.classList.add('lit');
     if(++index===sequence.length){if(++round===3)end(true,'Three patterns reflected.');else pattern()}
    });
   }
   pattern();
  });
- if(id==='bridge')begin('Start at the left number. Use each operation once to reach the target. Order matters. Solve three bridges in eight attempts.',()=>{
-  let left=8,stage=0;
+ if(id==='bridge')begin('Start at the left number. Use each operation once to reach the target. Order matters. Solve three bridges in three attempts.',()=>{
+  let left=3,stage=0;
+  function miss(){
+    if(--left<=0)return end(false,'Three attempts used. Think about the multiplication order.');
+    stage=0;countdown(miss);puzzle();q('[role=status]').textContent='Back to bridge 1.';
+  }
+  countdown(miss);
   function puzzle(){
    const [start,add,sub]=fresh("bridge",()=>[2+Math.floor(Math.random()*23),2+Math.floor(Math.random()*12),1+Math.floor(Math.random()*8)]);
    const ops=[['+ '+add,x=>x+add],['× 2',x=>x*2],['− '+sub,x=>x-sub]];
@@ -161,20 +176,19 @@ export function eventGame(panel,id,draw,ticket){
    const goal=order.reduce((n,i)=>ops[i][1](n),start);
    let n=start,used=[];
    function render(message=''){
-    page(`<h2>Bridge ${stage+1} / 3 · ${left} tries</h2>
+    page(`<time role="timer"></time><h2>Bridge ${stage+1} / 3 · ${left} tries</h2>
     <div class="duo"><b>Now · ${n}</b><b>Target · ${goal}</b></div><p>${start} ${used.map(i=>' → '+ops[i][0]).join('')}</p>
     <div class="answers">${ops.map(([label],i)=>`<button class="choice-btn" data-op="${i}" ${used.includes(i)?'disabled':''}>${label}</button>`).join('')}</div>
     <button class="link" id="undo-op" ${used.length?'':'disabled'}>Undo</button> <button class="link" id="bridge-hint">Show hint</button><p role="status">${message}</p>`);
     q('#undo-op').onclick=()=>{used.pop();n=used.reduce((v,i)=>ops[i][1](v),start);render()};
-    q('#bridge-hint').onclick=()=>{q('[role=status]').textContent=used.every((v,i)=>order[i]===v)?'Try '+ops[order[used.length]][0]:'Undo a step to return to the suggested path.'};
+    q('#bridge-hint').onclick=()=>{q('[role=status]').textContent='Multiplication scales all the numbers before it. Try working backwards from the target.'};
     panel.querySelectorAll('[data-op]').forEach((b,i)=>b.onclick=()=>{
      if(used.includes(i))return;
      n=ops[i][1](n);used.push(i);
      if(used.length<ops.length)return render();
-     left--;
-     if(n===goal){if(++stage===3)return end(true,'All three bridges connected.');if(left)return puzzle()}
-     if(!left)return end(false,'Out of attempts. Try changing the order.');
-     const last=n;n=start;used=[];render('You reached '+last+'. Try a different order.');
+     if(n!==goal||performance.now()>=until)return miss();
+     if(++stage===3)return end(true,'All three bridges connected.');
+     puzzle();
     });
    }
    render();

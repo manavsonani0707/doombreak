@@ -1,3 +1,4 @@
+import {runGame} from './run.js';
 import {duration,visibleMs} from './clock.js';
 import { renderNoriSvg, pickLine } from './mascot.js';
 import { getState, countTasks, recordScrollBreakerWin } from './state.js';
@@ -104,7 +105,7 @@ export function openScrollBreaker({ onFinished } = {}) {
     const games = [mountPatternPulse, mountEchoGrid, mountLogicFlip, mountNumberFlow];
     const chosen = games[Math.floor(Math.random() * games.length)];
 
-    const maybeCleanup = chosen(slot, {
+    const maybeCleanup = runGame(slot,{mount:chosen}, {
       markBrainSpark: true,
       onComplete: () => {
         if (cleanupGame) {

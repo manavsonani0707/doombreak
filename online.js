@@ -61,12 +61,13 @@ export function autoBackup(){
   if(navigator.onLine&&localStorage.getItem(dirty(account().alias)))schedule();
 }
 
-export function onlinePanel(panel,openScores=false){
-  let active=true,busy=false;
+export function onlinePanel(panel,openScores=false,backupOnly=false){
+  let active=true,busy=false,roomTimer;
   const q=s=>panel.querySelector(s);
   const user=account();
   const on=(id,fn)=>{const b=q('#'+id);if(b)b.onclick=fn};
   function view(html){
+    clearInterval(roomTimer);
     if(!active)return;
     panel.innerHTML='<section class="card db-online">'+html+'<p class="small" role="status" aria-live="polite"></p></section>';
     on('back',home);
@@ -84,7 +85,7 @@ export function onlinePanel(panel,openScores=false){
   function localTools(){
     on('export',()=>download('DoomBreak-'+getState().daily.date+'.json',JSON.stringify(cleanSave(getState()))));
     on('import',()=>q('#file').click());
-    q('#file').onchange=async e=>{
+    if(q('#file'))q('#file').onchange=async e=>{
       const f=e.target.files?.[0];
       if(!f)return;
       try{
@@ -108,19 +109,21 @@ export function onlinePanel(panel,openScores=false){
   }
   function home(){
     view(`<div class="db-split"><h1>Online league</h1>${service?'<button class="pill-btn" id="board">Top 100</button>':''}</div>
-    ${!service?'<p>Online rooms and global rankings are unavailable until the server is connected. Use Challenge a friend above to play by link.</p>':
+    ${!service?'<p>Online rooms and global rankings are unavailable until the server is connected. Create a challenge above to play by link.</p>':
       user?'<div class="db-split"><b>'+esc(user.alias)+'</b><button class="link" id="logout">Sign out</button></div><div id="info"></div>':
       '<p>Play with friends and recover your progress on another device. Create a player to copy your current progress into a separate account.</p>'}
-    <details class="local-save" ${service?'':'open'}><summary>Device backup</summary>
-      <p class="small">Your backup includes your habit history. Keep it private. It excludes account keys, online coins and rank.</p>
-      <div class="play-tools"><button class="pill-btn" id="export">Download backup</button><button class="pill-btn" id="import">Restore file</button></div>
-      <input hidden type="file" id="file" accept=".json,application/json"></details>
     ${service?`<details ${user?'':'open'}><summary>${user?'Sign back in':'Player account'}</summary>
     <p class="small muted">Signed-in progress, daily completion dates and world scores sync to Cloudflare. Your custom habit text and chat stay on your device. Only your generated alias, level, online points and trophies appear on the leaderboard. Friends in your room can see your result.</p>
     ${!user?'<button class="pill-btn primary" id="register">Create player and back up</button>':''}
     <label>Private player key<input type="password" autocomplete="off" id="secret" placeholder="Paste your key" maxlength="60"></label><button class="pill-btn" id="login">Sign in and restore</button></details>`:''}`);
+    if(backupOnly)view(`<h1>Backup and restore</h1>    <details class="local-save" open><summary>Device backup</summary>
+      <p class="small">Your backup includes your habit history. Keep it private. It excludes account keys, online coins and rank.</p>
+      <div class="play-tools"><button class="pill-btn" id="export">Download backup</button><button class="pill-btn" id="import">Restore file</button></div>
+      <input hidden type="file" id="file" accept=".json,application/json"></details>
+`);
     localTools();
-    if(!service){const button=document.createElement('button');button.className='pill-btn primary';button.textContent=localUser()?'Play leagues':'Sign in on this device';button.onclick=()=>localUser()?document.querySelector('[data-section="league"]').click():document.dispatchEvent(new Event('league-login'));if(localUser())q('.db-online p').prepend('Signed in on this device. ');q('.db-online p').after(button)}
+    if(backupOnly)return;
+    if(!service&&!localUser()){const button=document.createElement('button');button.className='pill-btn primary';button.textContent='Sign in on this device';button.onclick=()=>document.dispatchEvent(new Event('league-login'));if(localUser())q('.db-online p').prepend('Signed in on this device. ');q('.db-online p').after(button)}
     if(user&&service&&!openScores)run(dashboard);openScores=false;
   }
   async function register(){
@@ -206,12 +209,20 @@ export function onlinePanel(panel,openScores=false){
       ${complete?'':'<button id="refresh" class="pill-btn">Refresh results</button>'}`);
     on('refresh',()=>run(()=>openRoom('room',{code})));
     const guesses=[];
+    const left=()=>Math.max(0,Math.ceil((room.expires-Date.now())/1000));
+    function tick(){
+      const t=left();
+      if(!t){view(back+'<p>Room closed.</p>');return}
+      const text=[Math.floor(t/3600),Math.floor(t/60)%60,t%60].map(n=>String(n).padStart(2,'0')).join(':');
+      if(q('time').textContent!==text)q('time').textContent=text;
+    }
     function draw(){
       const card=questions[guesses.length];
       view(`<div class="kicker">${esc(code)} · ${guesses.length+1} / 7</div>
-        <p class="riddle">${esc(card.question)}</p>
+        Room closes in <time role="timer" translate="no"></time><p class="riddle">${esc(card.question)}</p>
         <div class="answers">${card.choices.map((v,i)=>`<button class="choice-btn" data-answer="${i}">${esc(v)}</button>`).join('')}</div>
         <details><summary>Show hint</summary>${esc(card.hint)}</details><button id="next" disabled class="pill-btn primary">${guesses.length===6?'Submit answers':'Next question'}</button>`);
+      roomTimer=setInterval(tick,500);tick();if(!left())return;
       const buttons=panel.querySelectorAll('[data-answer]');
       let selected;
       buttons.forEach(b=>b.onclick=()=>{
@@ -229,5 +240,5 @@ export function onlinePanel(panel,openScores=false){
   }
   const startBoard=openScores;home();
   if(startBoard&&service)run(board);
-  return ()=>{active=false};
+  return ()=>{active=false;clearInterval(roomTimer)};
 }

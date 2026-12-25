@@ -1,3 +1,4 @@
+import {river,pipeIcon} from './pipes.js';
 import {fresh,wordDuo} from './variety.js';
 import {range,shuffle,int,pick} from './extraGames.js';
 import {playTap,playWin,playGentleNudge} from './sound.js';
@@ -12,7 +13,7 @@ const games=[
  ['word','Letter Bloom','Tap the letters in order to spell the clue.','memory','Ab'],
  ['signal','Signal Hills','Switch on numbers that add up to the target.','agility','∑'],
  ['orchard','Quiet Orchard','Plant one tree per row and column. Keep diagonals clear.','logic','♧'],
- ['wire','River Pipes','Turn the bends and straights to connect both banks.','pattern','⌁']
+ ['wire','River Pipes','Tap a pipe to turn it. Blue shows where the water flows.','pattern','⌁']
 ];
 
 export const islands=games.map(([id,title,desc,axis,glyph],idx)=>({
@@ -20,13 +21,13 @@ export const islands=games.map(([id,title,desc,axis,glyph],idx)=>({
   mount(root,opts){
 
     let finished=false,clean=true,count=0;
-    const d=opts.level, rounds=['ink','word','signal','sail'].includes(id)?3+Math.floor(d/4):1;
+    const d=opts.level, rounds=['ink','word','signal','sail'].includes(id)?opts.rounds:1;
     root.innerHTML=`<div class="section-header"><h2>${title}</h2><b class="rounds"></b></div><p>${desc}</p>
      <div class="island-prompt"></div><div class="puzzle-stage"></div>
      <div class="play-tools"><button class="pill-btn" data-help>Show hint</button><button class="pill-btn" data-reset>Restart</button></div><p role="status"></p>`;
     const q=s=>root.querySelector(s), board=q('.puzzle-stage'), prompt=q('.island-prompt'), help=q('[data-help]'), reset=q('[data-reset]');
     const say=s=>q('[role=status]').textContent=s;
-    const miss=s=>{clean=false;playGentleNudge();say(s)};
+    const miss=s=>{opts.fail()};
     const hint=fn=>help.onclick=()=>{clean=false;playTap('hint');fn()};
     function grid(n,items,click){
       board.className='puzzle-stage puzzle-grid';
@@ -37,7 +38,7 @@ export const islands=games.map(([id,title,desc,axis,glyph],idx)=>({
         say('');playTap();click(i);
       });
     }
-    function mark(i){board.querySelectorAll('.clue').forEach(c=>c.classList.remove('clue'));board.children[i]?.classList.add('clue')}
+
     function win(){
       if(finished)return;
       if(++count<rounds){start();say('Correct. Here’s the next one.');return}
@@ -77,19 +78,20 @@ export const islands=games.map(([id,title,desc,axis,glyph],idx)=>({
             position=j;paint();if(j===last)win();
           })
         }
-        hint(()=>{mark(next[position]);say('Move to the outlined space.')});paint();
+        hint(()=>say('Look ahead for dead ends before you move.'));paint();
       }
       if(id==='mirror'){
         const n=d<7?4:5, vertical=d>4&&int(2);
         const targets=new Set(fresh(id,()=>shuffle(range(n*n)).slice(0,Math.ceil(n*n/2)).sort()));
         const reflect=i=>vertical?(n-1-row(i,n))*n+i%n:row(i,n)*n+n-1-i%n;
         const selected=new Set();
-        prompt.innerHTML=`${vertical?'Swap top and bottom.':'Swap left and right.'} Tap the lower grid to colour or erase.<div class="mirror-source" style="--size:${n}">${range(n*n).map(i=>`<i class="${targets.has(reflect(i))?'lit':''}"></i>`).join('')}</div>`;
+        prompt.innerHTML=`${vertical?'Swap top and bottom.':'Swap left and right.'} Tap only the reflected spaces below.<div class="mirror-source" style="--size:${n}">${range(n*n).map(i=>`<i class="${targets.has(reflect(i))?'lit':''}"></i>`).join('')}</div>`;
         function diff(){return range(n*n).find(i=>targets.has(i)!==selected.has(i))}
         function paint(){grid(n,range(n*n).map(i=>[selected.has(i)?'◆':'',selected.has(i)?'lit':'']),i=>{
+          if(!targets.has(i))return miss();
           selected.has(i)?selected.delete(i):selected.add(i);paint();if(diff()===undefined)win()
         })}
-        hint(()=>{mark(diff());say(selected.has(diff())?'Erase the outlined diamond.':'Add a diamond in the outlined space.')});paint();
+        hint(()=>say('Count spaces from the edge. Count the same distance from the opposite edge.'));paint();
       }
       if(id==='tower'){
         const n=4+Number(d>=6);
@@ -123,7 +125,7 @@ export const islands=games.map(([id,title,desc,axis,glyph],idx)=>({
             paint();if(!nextMove())win();
           });
         }
-        hint(()=>{from=null;paint();const [a,b]=nextMove();mark(a);say('Move the top stone from '+('ABC'[a])+' to '+('ABC'[b])+'.')});paint();
+        hint(()=>say('Move the smallest stones to a spare pile to free the larger ones.'));paint();
       }
       if(id==='ink'){
         const palette=[['Red','#ff6e70'],['Blue','#62beff'],['Yellow','#ffdf57'],['Green','#5fee98'],['Purple','#c5a0ff'],['Orange','#ff9f4f']].slice(0,6);
@@ -131,7 +133,7 @@ export const islands=games.map(([id,title,desc,axis,glyph],idx)=>({
         prompt.innerHTML=`<strong class="ink-sample" style="color:${colour}">${word}</strong>${d>=6?'Choose the ink of the large word.':'What colour is the writing?'}`;
         const answers=shuffle(palette);
         grid(2,answers.map(([n])=>[n,'spelled']),i=>answers[i][0]===ink?win():miss('Ignore the letters. Look at the colour.'));
-        hint(()=>{say('The ink starts with '+ink[0]+'.');mark(answers.findIndex(([name])=>name===ink))});
+        hint(()=>say('Cover part of the word so you can see the colour without reading it.'));
       }
       if(id==='sail'){
         const n=d<5?4:5, origin=fresh(id,()=>int(n*n),String,8);let end=origin;
@@ -139,7 +141,7 @@ export const islands=games.map(([id,title,desc,axis,glyph],idx)=>({
         const steps=range(3+d).map(()=>{const prev=end;end=pick(neighbours(end,n));return {move:symbols[end-prev],at:end}});
         prompt.innerHTML='Start at the boat. Each arrow moves one square.<div class="riddle">'+steps.map(t=>t.move).join(' ')+'</div>';
         grid(n,range(n*n).map(i=>i===origin?['⛵','lit','Boat']:['']),i=>i===end?win():miss('Try tracing each step from the boat.'));
-        let h=0;hint(()=>{const t=steps[h];mark(t.at);say('Step '+(h+1)+' lands on square '+(t.at+1)+'. Count from the top left.');h=(h+1)%steps.length});
+        hint(()=>say('Cancel each left and right pair, then count the remaining moves.'));
       }
       if(id==='slide'){
         const n=d<8?3:4,last=n*n-1, tiles=range(n*n);
@@ -158,7 +160,7 @@ export const islands=games.map(([id,title,desc,axis,glyph],idx)=>({
           if(!neighbours(gap,n).includes(i))return say('Only tiles next to the gap can slide.');
           slide(i);paint();if(tiles.every((v,j)=>v===j))win()
         })}
-        hint(()=>{const i=path.at(-2);mark(i);say('Slide '+(tiles[i]+1)+' to retrace a move toward the solution.')});paint();
+        hint(()=>say('Solve the top row first. Keep the gap close to the tile you want to move.'));paint();
       }
       if(id==='word'){
         board.setAttribute('translate','no');
@@ -171,17 +173,17 @@ export const islands=games.map(([id,title,desc,axis,glyph],idx)=>({
             used.push(i);paint();if(used.length===word.length)win()
           })
         }
-        hint(()=>{mark(letters.findIndex((l,i)=>l===word[used.length]&&!used.includes(i)));say('Next letter is '+word[used.length]+'.')});paint();
+        hint(()=>say('Think of the word before tapping. Look for vowels and familiar endings.'));paint();
       }
       if(id==='signal'){
         const values=fresh(id,()=>shuffle(range(Math.min(12,7+d)).map(i=>2**i)));
         const goal=shuffle(values).slice(0,2+Math.floor(d/3)).reduce((a,b)=>a+b,0);
         let total=0;
         function paint(){
-          prompt.innerHTML=`Tap a switch again to turn it off.<div class="riddle">${total} / ${goal}</div>`;
-          grid(3,values.map(v=>[v,total&v?'lit':'']),i=>{total^=values[i];paint();if(total===goal)win()})
+          prompt.innerHTML=`Tap again to turn off. Going over the target costs a try.<div class="riddle">${total} / ${goal}</div>`;
+          grid(3,values.map(v=>[v,total&v?'lit':'']),i=>{total^=values[i];if(total>goal)return miss();paint();if(total===goal)win()})
         }
-        hint(()=>{const v=Math.max(...values.filter(v=>(total^goal)&v));mark(values.indexOf(v));say((total&v?'Turn off ':'Turn on ')+v+'.')});paint();
+        hint(()=>say('Start with the largest value that fits. Subtract it and repeat.'));paint();
       }
       if(id==='orchard'){
         const n=Math.min(8,5+Math.floor(d/3));
@@ -206,28 +208,19 @@ export const islands=games.map(([id,title,desc,axis,glyph],idx)=>({
             paint();if(trees.size===n)win();
           });
         }
-        hint(()=>{const remove=[...trees].find(t=>!solution.includes(t));mark(remove??solution.find(t=>!trees.has(t)));say(remove===undefined?'Plant at the outline.':'Remove this tree to follow one possible solution.')});paint();
+        hint(()=>say('Check which row has the fewest available spaces. You can remove a tree and try a new route.'));paint();
       }
       if(id==='wire'){
-        const n=d<7?4:5;
-        const route=range(n*n).map(i=>row(i,n)%2?n*row(i,n)+n-1-i%n:i);
-        if(int(2))route.reverse();
-        const heading=(a,b)=>({[-n]:0,1:1,[n]:2,'-1':3})[b-a];
-        const icons=['└','┌','┐','┘','│','─'];
-        const desired=[];
-        route.forEach((i,k)=>{
-          const a=k?heading(i,route[k-1]):(i%n===0?3:1);
-          const b=k===route.length-1?(i%n===0?3:1):heading(i,route[k+1]);
-          desired[i]=Math.abs(a-b)===2?4+a%2:((a+1)%4===b?a:b);
-        });
-        const turn=v=>v>=4?4+(v+1)%2:(v+1)%4;
-        const tiles=fresh(id,()=>{const a=[...desired];
-        for(const i of shuffle(range(a.length)).slice(0,Math.min(a.length-2,6+d))){a[i]=turn(a[i]);if(a[i]<4&&int(2))a[i]=turn(a[i])}return a});
-        prompt.textContent='Make one winding river across every row. Start on the upper left. Turn down at each row end.';
-        function paint(){grid(n,tiles.map((v,i)=>[icons[v],'pipe '+(v===desired[i]?'placed':''),'Pipe '+(i+1)+' '+icons[v]]),i=>{
-          tiles[i]=turn(tiles[i]);paint();if(tiles.every((v,j)=>v===desired[j]))win();
-        })}
-        hint(()=>{const i=tiles.findIndex((v,j)=>v!==desired[j]);mark(i);say('Turn the highlighted pipe until it looks like '+icons[desired[i]]+'.')});paint();
+        const {n,route,tiles,turn,trace}=river(d);
+        const source=route[0],end=route.at(-1);
+        prompt.innerHTML='Join IN to OUT using every pipe. Dots are rocks. <button class="pill-btn primary" data-test>Check flow</button>';
+        function paint(){
+          const {wet}=trace();
+          grid(n,tiles.map((v,i)=>[v?'<svg viewBox="0 0 40 40" width="100%" aria-hidden="true"><path stroke="currentColor" stroke-width="7" fill="none" d="'+['M20 20V0','M20 20H40','M20 20V40','M20 20H0'].filter((_,k)=>v&(1<<k)).join('')+'"/><circle cx="20" cy="20" r="4" fill="currentColor"/></svg>':'·','pipe '+(v?'':'wall ')+(wet.has(i)?'flowing ':'')+(i===source?'inlet':i===end?'outlet':''),(i===source?'Inlet ':i===end?'Outlet ':'')+'Pipe '+(i+1)+' '+pipeIcon[v],!v]),i=>{turn(i);paint()});
+        }
+        prompt.querySelector('button').onclick=()=>{if(!finished)trace().ok?win():miss()};
+        hint(()=>say('Follow the blue water. Where it stops, check if the next bend faces back toward the water. Dots are rocks.'));
+        paint();
       }
     }
     start();

@@ -98,7 +98,7 @@ export function renderToday(root,{navigate,guide}){
     <button class="link" data-shop>World shop</button>
     </section>
     ${s.history[s.daily.date]===3?`<div class="card day-clear" role="status"><div class="kicker">✓ Today complete · New targets at midnight</div><strong class="pay-hint">25 / 25 Glow</strong><h2>${s.kindStreak} Day streak</h2><div class="play-tools"><button class="pill-btn primary" data-go="friend">Challenge a friend</button><button class="pill-btn" data-go="scores">Scoreboard</button></div></div>`:`<section class="card tasks"><div class="section-header"><h1 class="section-title">Today’s targets</h1><b>${n} / 3</b></div>
-    <p class="small muted">Earn 5 Glow per target and 10 extra for all three.</p>
+    <p class="small muted">Earn 5 Glow per target and 10 extra for all three. Tap the gold coin above to claim.</p>
     <div class="pay-track"><strong>${Object.keys(s.daily.owners||{}).length*5} / 25 Glow</strong><progress max="25" value="${Object.keys(s.daily.owners||{}).length*5}"></progress></div>
     ${rows.map(([key,label,desc,action])=>`<div class="mission ${s.daily[key]?'done':''}">
       <span class="tick" aria-hidden="true">${s.daily[key]?'✓':''}</span><div><strong id="name-${key}">${label}</strong>
@@ -108,7 +108,7 @@ export function renderToday(root,{navigate,guide}){
     ${s.daily.scrollBreaker?'<button class="link" id="again">Take another reset</button>':''}</section>`}
     ${journeyCard()}
     <div class="numbers"><div><b>${s.kindStreak}</b><i class="flame" aria-hidden="true"></i> Day streak</div><div><b>${s.best}</b>Best streak</div><div><b data-visible-time aria-live="off">…</b>Time in app today</div></div>
-    <small class="muted">${storageAvailable()?'Manage your save in League · Online.':'Storage unavailable. Progress lasts for this session only.'}</small>`;
+    <small class="muted">${storageAvailable()?'Manage your save in Player menu · Backup and restore.':'Storage unavailable. Progress lasts for this session only.'}</small>`;
     const find=id=>root.querySelector('#'+id);
     const habitName=find('name-microHabit');if(habitName){if(s.habit.id==='custom')habitName.dataset.custom='';habitName.textContent=s.habit.title}
     if(s.tutorial){

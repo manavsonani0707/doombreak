@@ -162,13 +162,14 @@ async function handle(req,action,input,db,ctx) {
         CASE WHEN r.mode='normal' THEN 0 WHEN r.capacity=4 THEN 40 ELSE 20 END,1
         FROM rooms r JOIN entries e ON r.code=e.room WHERE r.code=? AND
         (SELECT COUNT(score) FROM entries WHERE room=r.code)=r.capacity AND e.score>0 AND
-        e.score=(SELECT MAX(score) FROM entries WHERE room=r.code)`,code)
+        e.score=(SELECT MAX(score) FROM entries WHERE room=r.code) AND
+        (SELECT COUNT(*) FROM entries WHERE room=r.code AND score=e.score)=1`,code)
     ]);
   }
   const all=(await sql('SELECT player,score FROM entries WHERE room=? ORDER BY score DESC,player',code).all()).results;
   const complete=all.filter(row=>row.score!==null).length===room.capacity;
   const submitted=all.find(row=>row.player===alias).score!==null;
-  const members=all.map(({player,score})=>complete?{player,score,winner:score===all[0].score&&score>0}:{player,done:score!==null});
+  const members=all.map(({player,score})=>complete?{player,score,winner:score===all[0].score&&score>0&&all[1]?.score!==score}:{player,done:score!==null});
   return {code,mode:room.mode,capacity:room.capacity,expires:room.expires,complete,members,submitted,
     questions:submitted?undefined:deck.map(({topic,question,choices,hint})=>({topic,question,choices,hint}))};
 }

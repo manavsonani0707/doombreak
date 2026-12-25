@@ -156,7 +156,7 @@ function generateMatrixPuzzle(level) {
   };
 }
 
-export function mountPatternPulse(container, { onComplete, markBrainSpark = true, win = recordGameWin, level = getEffectiveLevel() } = {}) {
+export function mountPatternPulse(container, { fail, onComplete, markBrainSpark = true, win = recordGameWin, level = getEffectiveLevel() } = {}) {
   const puzzle = fresh('pattern',()=>generateMatrixPuzzle(level),p=>JSON.stringify(p.grid));
   let solved = false;
   let attempts = 0;
@@ -231,6 +231,7 @@ export function mountPatternPulse(container, { onComplete, markBrainSpark = true
         } else {
           attempts += 1;
           btn.classList.add('gentle-wrong');
+          if(fail)return fail();
           document.dispatchEvent(new CustomEvent('frosta-miss',{detail:'pattern'}));
           playGentleNudge();
           const fb = container.querySelector('#pp-feedback');

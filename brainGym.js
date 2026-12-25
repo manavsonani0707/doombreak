@@ -1,3 +1,5 @@
+import {runGame} from './run.js';
+import {newGames} from './five.js';
 import {badge} from './badges.js';
 import {islands} from './islands.js';
 import {modePicker} from './league.js';
@@ -12,8 +14,8 @@ import { mountLogicFlip } from './logicFlip.js';
 import { mountNumberFlow } from './numberFlow.js';
 
 export const GAMES = [...arcade,
- {id:'sequence',title:'Sequence Trail',chip:'Pattern recognition',chipClass:'chip-sage',desc:'Find the missing number in five sequences.',mount:(r,o)=>mountExtra(r,o,'sequence')},
- {id:'math',title:'Math Mosaic',chip:'Mental arithmetic',chipClass:'chip-sky',desc:'Solve five short arithmetic puzzles at your own pace.',mount:(r,o)=>mountExtra(r,o,'math')},
+ {id:'sequence',title:'Sequence Trail',chip:'Pattern recognition',chipClass:'chip-sage',desc:'Find the missing number in a series of sequences.',mount:(r,o)=>mountExtra(r,o,'sequence')},
+ {id:'math',title:'Math Mosaic',chip:'Mental arithmetic',chipClass:'chip-sky',desc:'Solve short arithmetic puzzles against the clock.',mount:(r,o)=>mountExtra(r,o,'math')},
   {
     id: 'pattern',
     title: 'Pattern Pulse',
@@ -46,17 +48,17 @@ export const GAMES = [...arcade,
     desc: 'Make pairs that add to a target, or pick the larger answer.',
     mount: mountNumberFlow
   }
-,...islands];
+,...islands,...newGames];
 
 export function renderBrainGym(root,{navigate,gameId}={}) {
   let active=gameId,filter='All',dispose;
   const q=sel=>root.querySelector(sel);
   const groups={
-    Memory:['pairs','echo','sail','word'],
-    Focus:['order','odd','ink','maze'],
-    Logic:['light','logic','tower','orchard'],
-    Patterns:['pattern','sequence','wire','mirror'],
-    Numbers:['math','number','signal','slide']
+    Memory:['blink','pairs','echo','sail','word'],
+    Focus:['radar','order','odd','ink','maze'],
+    Logic:['lock','light','logic','tower','orchard'],
+    Patterns:['weave','pattern','sequence','wire','mirror'],
+    Numbers:['orbit','math','number','signal','slide']
   };
   const symbols=['♥','12','◉','☀','⋯','×','◒','▤','?','±'];
   function draw(){
@@ -78,12 +80,12 @@ export function renderBrainGym(root,{navigate,gameId}={}) {
         const next=getProgression();
         const points=next.season.id===p.season.id?next.season.rankedPoints-p.season.rankedPoints:0;
         const el=q('#earn');el.hidden=false;
-        el.textContent='+'+pay.base+' Glow'+(pay.bonus?' + '+pay.bonus+' bonus':'')+' · '+getState().daily.solved+'/'+getState().daily.goal+' daily puzzles'+(points?' · +'+points+' RP · '+next.rank.name:'');
+        el.textContent='+'+pay.base+' Glow'+(pay.bonus?' + '+pay.bonus+' bonus':'')+' · '+getState().daily.solved+'/'+getState().daily.goal+' daily puzzles · Tap Glow to claim'+(points?' · +'+points+' RP · '+next.rank.name:'');
         if(next.ready){
           const btn=document.createElement('button');btn.className='pill-btn';btn.textContent=next.bossReady?'Take on the boss':'Level trial';btn.onclick=()=>navigate('league',{view:'trial'});el.append(' ',btn);
         }
       };
-      dispose=game.mount(arena,{markBrainSpark:true,level,win,onComplete:draw});
+      dispose=runGame(arena,game,{markBrainSpark:true,level,win,onComplete:draw});
       window.scrollTo(0,0);
       return;
     }
@@ -92,13 +94,15 @@ export function renderBrainGym(root,{navigate,gameId}={}) {
       <p class="small muted">${mode==='ranked'?badge(p.rank.name,25)+' '+p.rank.name+' · Win 2 Glow and 10 RP. A first try without hints earns 4 Glow and 20 RP. Daily rewards are extra.':'Earn 1 Glow per win plus daily rewards. Rank stays the same.'}</p>
       ${mode==='ranked'?'<button class="link" id="standings">Offline league</button>':`<div class="segmented" role="group" aria-label="Difficulty">${['auto','chill','balanced','stretch'].map(v=>`<button data-diff="${v}" class="${state.difficulty===v?'active':''}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</div>`}
       </section>
+      <div class="boss-strip"><b>${Math.floor(p.level/5)} / 100 bosses cleared</b><button class="pill-btn" id="boss-shortcut">${p.bossReady?'Fight':'Practice'} boss · ${Math.min(500,p.nextBoss)}</button></div>
       <div class="filters" role="group" aria-label="Choose games">${['All','New',...Object.keys(groups)].map(key=>`<button data-filter="${key}" aria-pressed="${filter===key}">${key}</button>`).join('')}</div>
       <div class="gym-grid">${GAMES.map((g,i)=>{
-        if(filter==='New'&&i<10 || groups[filter]&&!groups[filter].includes(g.id))return '';
+        if(filter==='New'&&i<20 || groups[filter]&&!groups[filter].includes(g.id))return '';
         const topic=Object.keys(groups).find(t=>groups[t].includes(g.id));
-        return `<button class="game-card" data-game="${g.id}"><div class="db-split"><span class="tile-mark ${g.chipClass}" aria-hidden="true">${g.glyph||symbols[i]}</span><span class="kicker">${i>=10?'New · ':''}${topic}</span></div>
+        return `<button class="game-card" data-game="${g.id}"><div class="db-split"><span class="tile-mark ${g.chipClass}" aria-hidden="true">${g.glyph||symbols[i]}</span><span class="kicker">${i>=20?'New · ':''}${topic}</span></div>
           <h2 class="game-title">${g.title}</h2><span class="game-desc">${g.desc}</span></button>`
       }).join('')}</div>`;
+    q('#boss-shortcut').onclick=()=>navigate('league',{view:'boss'});
     q('#gym-scores').onclick=()=>navigate('league',{view:'scores'});
     if(q('#standings'))q('#standings').onclick=()=>navigate('league');
     root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{setMode(b.dataset.mode);draw()});

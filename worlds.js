@@ -25,7 +25,7 @@ export function world(s=getState()){
  const levels=targets(id),points=s.points[id]||0;
  const stage=levels.filter(x=>x<=points).length;
  const charms=['scrollBreaker','brainSpark','microHabit'].map(key=>s.daily.owners?.[key]===id);
- return {id,label,name,colors:p.split(' ').map(x=>'#'+x),items,tasks,stage,levels,points,charms};
+ return {id,label,name,wear:s.progression?.wear,colors:p.split(' ').map(x=>'#'+x),items,tasks,stage,levels,points,charms};
 }
 export function reward(s,key){
  return world({...s,heroId:s.daily.owners?.[key]||s.heroId}).tasks[['scrollBreaker','brainSpark','microHabit'].indexOf(key)];
@@ -112,7 +112,7 @@ export function worldPanel(s){
  <div class="unlockline"><span>${w.stage===9?'All landmarks unlocked':`Next: ${w.items[w.stage]} · ${levels[w.stage]-w.points} ${levels[w.stage]-w.points===1?'point':'points'} left`}</span><progress max="${levels[w.stage]||levels[8]}" value="${Math.min(w.points,levels[8])}"></progress></div></section>`;
 }
 export function wireWorld(root,refresh){
- root.querySelectorAll('[data-shop]').forEach(b=>b.onclick=()=>document.getElementById('wallet').click());
+ root.querySelectorAll('[data-shop]').forEach(b=>b.onclick=()=>document.dispatchEvent(new Event('open-shop')));
  root.querySelectorAll('[data-world]').forEach(btn=>btn.onclick=()=>{
    playTap('hero',btn.dataset.world);setHero(btn.dataset.world);refresh();root.querySelector('[aria-pressed=true][data-world]')?.focus({preventScroll:true});
  });

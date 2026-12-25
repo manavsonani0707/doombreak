@@ -163,3 +163,63 @@ Pick a pile.|એક ઢગલો પસંદ કરો.|एक ढेर चु
 Choose a destination.|ક્યાં મૂકશો તે પસંદ કરો.|कहाँ रखें, चुनें।|选择放置位置。|Elige un destino.|Choisissez une destination.|কোথায় রাখবেন বাছুন।|जागा निवडा.
 Rocks block planting.|પથ્થર પર વૃક્ષ નહીં વાવી શકાય.|पत्थर पर पेड़ नहीं लगा सकते।|石头上不能种树。|No plantes sobre rocas.|Pas de plantation sur les rochers.|পাথরে গাছ লাগানো যায় না।|दगडावर झाड लावता येत नाही.
 Online rooms and global rankings are unavailable until the server is connected. Use Challenge a friend above to play by link.|સર્વર જોડાય ત્યાં સુધી ઑનલાઇન રૂમ અને વૈશ્વિક ક્રમ ઉપલબ્ધ નથી. ઉપરથી મિત્રને પડકારની લિંક મોકલો.|सर्वर जुड़ने तक ऑनलाइन कमरे और वैश्विक रैंक उपलब्ध नहीं हैं। ऊपर से दोस्त को चुनौती का लिंक भेजें।|服务器尚未连接，在线房间和全球排名暂不可用。可通过上方的好友挑战分享链接。|Salas y clasificación global pendientes del servidor. Usa el enlace para retar a un amigo.|Salles et classement mondial en attente du serveur. Défiez un ami par lien.|সার্ভার যুক্ত হলে অনলাইন ঘর ও বিশ্ব র‌্যাঙ্ক দেখা যাবে। আপাতত বন্ধুকে লিঙ্ক পাঠান।|सर्व्हर जोडल्यावर ऑनलाइन खोल्या व जागतिक क्रमवारी उपलब्ध होईल. सध्या मित्राला लिंक पाठवा.`.split('\n').map(s=>s.split('|')));
+
+regional.push(...`Claim|મેળવો|लें|领取|Reclamar|Récupérer|নিন|मिळवा
+Locked|બંધ|लॉक|锁定|Bloqueado|Verrouillé|লক|बंद
+Theme|થીમ|थीम|主题|Tema|Thème|থিম|थीम
+Updates|અપડેટ|अपडेट|更新|Actualizaciones|Mises à jour|আপডেট|अद्यतने
+Audio|અવાજ|आवाज़|音频|Audio|Audio|শব্দ|ध्वनी
+Display|દેખાવ|डिस्प्ले|显示|Pantalla|Affichage|প্রদর্শন|दृश्य
+Incorrect answer|ખોટો જવાબ|गलत जवाब|回答错误|Respuesta incorrecta|Réponse incorrecte|ভুল উত্তর|चुकीचे उत्तर
+Retry from start|ફરી શરૂઆત કરો|शुरू से कोशिश करें|从头再试|Reintentar desde el inicio|Recommencer|আবার শুরু করুন|पुन्हा सुरू करा
+New run|નવી રમત|नया खेल|重新开始|Nueva partida|Nouvelle partie|নতুন খেলা|नवा खेळ
+Time’s up|સમય પૂરો થયો|समय समाप्त|时间到|Tiempo agotado|Temps écoulé|সময় শেষ|वेळ संपली
+Check flow|પ્રવાહ તપાસો|बहाव जाँचें|检查水流|Comprobar flujo|Vérifier le débit|প্রবাহ দেখুন|प्रवाह तपासा
+Practice boss|બોસની પ્રેક્ટિસ|बॉस अभ्यास|首领练习|Practicar jefe|Défi d’entraînement|বস অনুশীলন|बॉस सराव
+Ask Manav|માનવને પૂછો|मानव से पूछें|咨询 Manav|Pregunta a Manav|Demander à Manav|মানবকে জিজ্ঞাসা করুন|मानवला विचारा
+Glow rewards|ગ્લો ઇનામ|ग्लो इनाम|辉光奖励|Premios Glow|Récompenses Glow|গ্লো পুরস্কার|ग्लो बक्षिसे
+Prism rewards|પ્રિઝમ ઇનામ|प्रिज़्म इनाम|棱镜奖励|Premios Prisma|Récompenses Prisme|প্রিজম পুরস্কার|प्रिझम बक्षिसे
+Create challenge|પડકાર બનાવો|चुनौती बनाएँ|创建挑战|Crear reto|Créer un défi|চ্যালেঞ্জ তৈরি করুন|आव्हान तयार करा
+Custom league|પોતાની લીગ|अपनी लीग|自定义联赛|Liga personalizada|Ligue personnalisée|নিজস্ব লিগ|स्वतःची लीग`.split('\n').map(row=>row.split('|')));
+
+regional.push(...`# to claim|મેળવવાના બાકી છે #|लेने बाकी हैं #
+Rewards build up until you claim them.|તમે ઇનામ લો ત્યાં સુધી તે અહીં જમા રહેશે.|जब तक आप इनाम नहीं लेते, वे यहाँ जमा रहेंगे।
+Finish a reset|વિરામ પૂરો કરો|विराम पूरा करें
+Meet your puzzle goal|કોયડાનું લક્ષ્ય પૂરું કરો|पहेलियों का लक्ष्य पूरा करें
+Finish your habit|તમારી આદતનું કામ પૂરું કરો|अपनी आदत का काम पूरा करें
+All three daily targets|આજનાં ત્રણેય લક્ષ્ય પૂરાં કરો|आज के तीनों लक्ष्य पूरे करें
+Win a game|એક રમત જીતો|एक खेल जीतें
+Beat a bot|બોટને હરાવો|बॉट को हराएँ
+Clear a level trial|લેવલની કસોટી પાસ કરો|लेवल की परीक्षा पास करें
+Defeat a boss|બોસને હરાવો|बॉस को हराएँ
+Earn a milestone trophy|સિદ્ધિની ટ્રોફી મેળવો|उपलब्धि की ट्रॉफी पाएँ
+Clear all three daily leagues|આજની ત્રણેય લીગ જીતો|आज की तीनों लीग जीतें
+Reach 5, 15, 30 or 50 ranked wins|રેન્કવાળી રમતમાં 5, 15, 30 કે 50 જીત મેળવો|रैंक वाले खेल में 5, 15, 30 या 50 जीत पाएँ
+# Glow added.|# ગ્લો જમા થયા.|# ग्लो जमा हुए।
+# Prisms added.|# પ્રિઝમ જમા થયા.|# प्रिज़्म जमा हुए।
+# tasks|# કાર્ય|# काम
+Try # of #|પ્રયાસ # / #|प्रयास # / #
+# tries left|# પ્રયાસ બાકી|# प्रयास बाकी
+Start again from the first puzzle.|પહેલા કોયડાથી ફરી શરૂ કરો.|पहली पहेली से फिर शुरू करें।
+All three attempts used. Start a fresh run when you’re ready.|ત્રણેય પ્રયાસ પૂરા થયા. તૈયાર હો ત્યારે ફરી રમો.|तीनों प्रयास पूरे हुए। तैयार हों तो फिर खेलें।
+Pick a question. I’ll show you how.|સવાલ પસંદ કરો. હું સમજાવીશ.|सवाल चुनें। मैं समझाऊँगी।
+Getting started|શરૂઆત|शुरुआत
+What should I do next?|હવે શું કરું?|अब क्या करूँ?
+Levels and rewards|લેવલ અને ઇનામ|लेवल और इनाम
+League and friends|લીગ અને મિત્રો|लीग और दोस्त
+Settings and progress|સેટિંગ અને પ્રગતિ|सेटिंग और प्रगति
+Need more help?|વધુ મદદ જોઈએ છે?|और मदद चाहिए?
+Tap a pipe to turn it. Blue shows where the water flows.|પાઇપ ફેરવવા તેને દબાવો. વાદળી રંગ પાણીનો પ્રવાહ બતાવે છે.|पाइप घुमाने के लिए उसे दबाएँ। नीला रंग पानी का रास्ता दिखाता है।
+Join IN to OUT using every pipe. Dots are rocks.|દરેક પાઇપ વડે IN ને OUT સાથે જોડો. ટપકાં પથ્થર છે.|सभी पाइप से IN को OUT से जोड़ें। बिंदु पत्थर हैं।
+Remember the stars. Tap every place where one was shining.|તારાની જગ્યા યાદ રાખો. જ્યાં તારો હતો ત્યાં દબાવો.|तारों की जगह याद रखें। जहाँ तारा था वहाँ दबाएँ।
+Find the beacon with the matching shape and number.|સરખો આકાર અને નંબર શોધો.|एक ही आकार और संख्या वाला चिन्ह खोजें।
+Move each dial up or down. Match every neighbour sum, then check the code.|અંક વધારો કે ઘટાડો. બધા સરવાળા મળે ત્યારે કોડ તપાસો.|अंक बढ़ाएँ या घटाएँ। सारे जोड़ मिलें तो कोड जाँचें।
+Three threads cross. Follow the named thread to its exit.|ત્રણ દોરા છે. આપેલો દોરો ક્યાં પૂરો થાય છે તે શોધો.|तीन धागे हैं। बताए गए धागे का दूसरा सिरा खोजें।
+Move the clock forward or back by the minutes shown. Choose the new time.|બતાવેલી મિનિટ ઉમેરો કે બાદ કરો. નવો સમય પસંદ કરો.|दिए गए मिनट जोड़ें या घटाएँ। नया समय चुनें।
+Check code|કોડ તપાસો|कोड जाँचें
+Clock|ઘડિયાળ|घड़ी
+Questions|સવાલો|प्रश्न
+Difficulty|કઠિનતા|कठिनाई
+Tap the gold coin above to claim.|ઇનામ લેવા ઉપર સોનાનો સિક્કો દબાવો.|इनाम लेने के लिए ऊपर सोने का सिक्का दबाएँ।
+Island decorations|ટાપુની સજાવટ|द्वीप की सजावट`.split('\n').map(row=>row.split('|')));
+

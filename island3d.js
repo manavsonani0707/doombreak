@@ -24,34 +24,114 @@ export function island(box,w){
   face([p,rock[j],[0,-3,0]],mid,.25+random()*.45);
   face([rim[i],rim[j],[0,0,0]],far,.03+random()*.09);
  });
- for(let k=0;k<4;k++){
-  const x=k*1.5-2.4,r=.95+random()*.6,h=1.5+random()*1.5;
-  shape(x,.01,-1.75,r,h,0,mid,6);
-  shape(x,h*.7,-1.75,r*.31,h*.32,0,'#fffaed',6);
+ // Each region has its own skyline. Landmarks use the same camera as the terrain.
+ const ivory='#fff3cf',gold='#ffc457',red='#f36552';
+ function jewel(x,y,z,r,c){
+  shape(x,y-r,z,0,r,r,c,8);shape(x,y,z,r,r,0,c,8);
  }
- for(let i=0;i<78;i++){
-  const a=T*random(),r=2.1+random()*1.58,x=r*cos(a),z=r*sin(a);
-  if(z>1&&x>-.1&&x<1.25)continue;
-  face([[x,.05,z],[x-.04,.06,z+.04],[x+.07,.1+random()*.13,z]],i%4?mid:light);
+ function band(x,y,z,r,c,slope=0){
+  const point=(i,r)=>[x+r*cos(i*T/32),y+r*sin(i*T/32),z+r*sin(i*T/32)*slope];
+  for(let i=0;i<32;i++)face([point(i,r),point(i+1,r),point(i+1,r-.09),point(i,r-.09)],c);
  }
- const pond=ring(.55,.09,1.1,1.38,18);
- face(pond,water);
- for(let i=0;i<23+w.stage;i++){
-  const a=T*i/32,r=2.5+random()*.94,x=r*cos(a+1.96),z=r*sin(a+1.96),h=.34+random()*.6;
-  if(z>1&&Math.abs(x)<1.9)continue;
-  shape(x,.04,z,.08,h*.5,.065,near,4);
-  shape(x,.18,z,h*.42,h,0,i%3?mid:near,6);
-  shape(x,h*.6,z,h*.32,h*.78,0,i%3?far:mid,6);
+ function flag(x,y,z,c){
+   shape(x,y,z,.04,.78,.035,ivory,4);
+   face([[x,y+.76,z],[x+.74,y+.55,z],[x,y+.36,z]],c);
  }
- for(let i=0;i<1+Math.floor(w.stage/3);i++){
-  const x=[-1.55,1.8,-2.45,0][i],z=[.46,-.3,-.45,-.95][i];
-  shape(x,0,z,.68,1,.58,'#ffdea1',8);
-  shape(x,1,z,.85,.95,0,i%2?sky:near,8);
-  shape(x,1.93,z,.055,.46,.045,light,4);
-  face([[x,2.4,z],[x+.6,2.25,z],[x,2.13,z]],'#ff9861');
-  for(let j=0;j<4;j++)shape(x+.57*cos(j*PI/2),.25,z+.57*sin(j*PI/2),.107,.4,.107,light,4)
+ function tree(x,z,h,c){
+  shape(x,0,z,.12,h,.08,'#683e33',5);
+  shape(x,h*.65,z,.35*h,.35*h,.68*h,c);
+  shape(x,h,z,.68*h,h*.72,.05,c);
  }
- for(let i=0;i<9;i++)shape(-1.7+i*.18,.09,1.1+i*.24,.23,.1,.22,'#db9d61',4);
+ function boat(x,z,scale){
+  const v=(a,b)=>[x+a*scale,.2+b*scale,z];
+  face([v(-.72,0),v(.72,0),v(.43,-.2),v(-.43,-.2)],near);
+  shape(x,.18,z,.025,1.28*scale,.02,near);
+  face([v(.03,.09),v(.03,1.25),v(.74,.1)],ivory);
+  face([v(-.06,.09),v(-.06,1),v(-.56,.11)],red);
+ }
+ const many=(n,fn)=>{for(let i=0;i<n;i++)fn(i)};
+ const scatter=(n,fn)=>many(n,i=>{const a=i*T/n,r=2.7+random()*.68;fn(r*cos(a),r*sin(a),i)});
+ const peak=(x,z,h,c)=>{shape(x,0,z,h*.49,h,0,c,5);shape(x,h*.65,z,h*.18,h*.37,0,'#ebf9ff',5)};
+ switch(w.id){
+ case 'neutral':
+  face(ring(.55,.09,1.1,1.38,18),water);
+  scatter(15,(x,z,i)=>{if(z<.4||Math.abs(x)>2)tree(x,z,.66+random()*.76,i%3?mid:near)});
+  shape(-.9,0,-.35,1.24,1.15,1.17,ivory,6);
+  shape(-.9,1.14,-.35,1.48,1.36,0,'#da6749',6);
+  shape(-.9,0,.72,.36,.9,.33,'#994f37',6);
+  shape(-1.6,1.5,-.65,.18,.92,.19,near,4);
+  many(9,i=>shape(-1.7+i*.18,.09,1.1+i*.24,.23,.1,.22,'#db9d61',4));
+  break;
+ case 'doom':
+  many(3,k=>shape(0,.36*k,0,2.58-.44*k,.36,2.44-.44*k,near,4));
+  many(5,i=>{
+    const x=i===4?0:1.35*(i%2?1:-1),z=i===4?0:i<2?-1.25:1.25,h=i===4?2.7:i<2?2:1.4;
+    shape(x,.25,z,.63,h,.42,mid,6);shape(x,h+.25,z,.49,.12,.5,light,6);
+    shape(x,h+.37,z,.49,.75,0,near,6);
+  });jewel(0,1.92,1.06,.45,light);break;
+ case 'thor':
+  many(3,i=>peak((i-1)*1.8,-1.34,2+random(),near));
+  many(5,i=>{const x=(i-2)*1.34,h=.66+.78*(i%2);
+   shape(x,0,.6,.53,h,.42,mid,6);shape(x,h,.6,.5,.15,.5,gold,6)});
+  face([[.32,3.8,.9],[-.92,2,.9],[-.2,2,.9],[-.6,.98,.9],[.92,2.48,.9],[.2,2.48,.9]],light);
+  break;
+ case 'cap':
+  face(ring(0,.09,0,3.8,20),water);
+  many(2,i=>{const x=i?1.6:-1.6;shape(x,0,-.8,.84,1.7,.68,ivory,8);shape(x,1.7,-.8,.91,.3,.85,red,8);flag(x,2,-.8,gold)});
+  many(10,i=>shape(-1.55+i*.35,.1,-.8,.31,.9,.29,near,4));
+  boat(-1,1.75,1.36);boat(1.85,.92,.83);break;
+ case 'kite':
+  for(const x of [-2.3,2.3]){
+   many(6,i=>shape(x,.32*i,-.45,1.31-.09*i,.33,1.27-.09*i,i%2?mid:near,6));
+   flag(x,1.9,-.4,light);
+  }
+  many(16,i=>{const x=-2.25+.3*i;shape(x,1+.16*x*x,-.4,.25,.11,.24,ivory,4)});
+  face([[-.1,3.45,1],[.55,2.96,1],[-.1,2.1,1],[-.75,2.96,1]],gold);
+  face([[-.1,3.45,1],[-.1,2.1,1],[-.75,2.96,1]],red);
+  many(6,i=>jewel(-.1+.13*sin(i),2.06-.19*i,1,.075,light));break;
+ case 'forge':
+  many(3,i=>{const x=1.45*(i-1),h=2+i*.54;
+   shape(x,0,-1,.66,h,.37,near,8);shape(x,h,-1,.44,.2,.45,'#e99251',8);face(ring(x,h+.21,-1,.35),light)});
+  shape(0,0,1,1.33,.78,1.54,'#af5936',10);face(ring(0,.79,1,1.32,10),'#ffc13c');
+  scatter(12,(x,z)=>jewel(x,.26,z,.26,'#e4874d'));break;
+ case 'veil':
+  band(0,1.85,-.72,1.64,light);band(0,1.85,-.72,1.31,gold);
+  jewel(0,1.83,-.72,.91,'#eaafff');
+  scatter(13,(x,z)=>{const h=.5+random()*1.26;shape(x,0,z,.42,h,0,z>0?mid:light,5)});
+  many(6,i=>shape(0,i*.13,2.8-i*.46,1,.14,.99,near,4));break;
+ case 'dusk':
+  face(ring(0,.09,0,3.75,20),water);
+  shape(-.75,0,-.63,1.84,.64,1.22,near);
+  many(5,i=>shape(-.75,.64+i*.42,-.63,.78-i*.063,.43,.72-i*.063,i%2?red:ivory,10));
+  shape(-.75,2.74,-.63,.68,.16,.68,near);shape(-.75,2.9,-.63,.37,.53,.37,light);shape(-.75,3.43,-.63,.58,.46,0,red);
+  boat(1.57,1,1);many(8,i=>shape(-1.5,.09,.05+i*.42,.39,.21,.39,'#cc9764',4));break;
+ case 'crag':
+  for(const x of [-1.45,1.45]){many(4,i=>shape(x,i*.51,-.62,.73,.54,.67,i%2?mid:near,6));tree(x*1.62,.8,1.12,'#4e8b45')}
+  many(7,i=>shape(-1.47+i*.49,1.89+sin(i*PI/6)*.49,-.62,.59,.6,.57,mid,5));
+  many(7,i=>shape(.38*sin(i),.05,3.3-i*.55,.44,.17,.45,ivory,6));break;
+ case 'pixel':
+  many(5,i=>{const x=(i-2)*1.1;many(1+i%3,k=>shape(x,k*.8,-.6,.72,.8,.72,(i+k)%2?mid:near,4))});
+  band(0,2,.7,1.48,light,.8);jewel(0,2,.7,.8,gold);
+  scatter(8,(x,z,i)=>shape(x,.3+(i%3)*.5,z,.36,.44,.36,i%2?light:ivory,4));break;
+ case 'rime':
+  many(4,i=>peak(i*1.42-2.2,-1.4,1.6+1.75*sin((i+1)*.72),mid));
+  face(ring(0,.09,1.21,1.6,12),'#a6f3ff');
+  scatter(14,(x,z)=>{if(Math.abs(x)>1.26)shape(x,0,z,.44,.6+random()*1.53,0,'#caf7ff',5)});break;
+ case 'nori':
+  many(4,k=>shape(0,k*.19,0,2.65-.26*k,.2,2.58-.26*k,near,12));
+  shape(0,.76,0,1.41,1.17,1.41,ivory,12);shape(0,1.93,0,1.68,.45,1.37,water,12);shape(0,2.38,0,1.37,.65,.49,water,12);
+  shape(.73,2.13,0,.34,1.31,.46,mid,8);jewel(.73,3.45,0,.32,light);
+  scatter(7,(x,z,i)=>{if(z<1.5){shape(x,0,z,.2,1,.16,ivory);band(x,1.45,z,.49,light)}});break;
+ }
+ scatter(20+w.stage*2,(x,z,i)=>{shape(x,.04,z,.13,.08+random()*.15,0,i%3?mid:light,5)});
+ if(w.wear)scatter(7,(x,z,i)=>{
+   const h=w.wear==='bloom'?.45:1.1+random()*.66;
+   shape(x,0,z,.024,h,.024,ivory);
+   if(w.wear==='moons'){jewel(x,h,z,.28,gold);band(x,h,z,.36,ivory)}
+   if(w.wear==='hearts'){for(const dx of [-.13,.13])jewel(x+dx,h,z,.23,'#ff5687');jewel(x,h-.14,z,.21,'#ff5687')}
+   if(w.wear==='bloom'){many(6,k=>jewel(x+.16*cos(T*k/6),h+.16*sin(T*k/6),z,.1,ivory));jewel(x,h,z,.13,gold)}
+ });
+
  for(let i=0;i<1+w.stage;i++){
   const a=T*i/10,x=cos(a)*2.46,z=sin(a)*2.46;
   shape(x,0,z,.05,.48,.16,light,5);shape(x,.48,z,.16,.38,0,'#fffce6',5)
@@ -64,7 +144,7 @@ export function island(box,w){
   function project([x,y,z]){
    const front=x*S+z*C,depth=front*.89+y*.45;
    const f=scale*17/(17-depth);
-   return [width/2+f*(x*C-z*S),height*.49+f*(front*.45-y*.89)+scale*.045*sin(t),depth];
+   return [width/2+f*(x*C-z*S),height*.53+f*(front*.45-y*.89)+scale*.045*sin(t),depth];
   }
   function polygon(p,col,shade=0){
    ctx.beginPath();for(const [x,y] of p)ctx.lineTo(x,y);
@@ -86,7 +166,7 @@ export function island(box,w){
   }
   ctx.globalAlpha=1;
   const falling=[];
-  for(let i=0;i<6;i++){
+  if(w.id==="neutral")for(let i=0;i<6;i++){
    const x=.18+i*.15;
    falling.push({points:[[x,.12,1.16],[x+.16,.12,1.16],[x+.16,.12,4],[x,.12,4]],color:water});
    for(let k=0;k<10;k++){
@@ -113,7 +193,7 @@ export function island(box,w){
  }
  function resize(){
   const d=Math.min(devicePixelRatio||1,2);
-  width=canvas.clientWidth;height=canvas.clientHeight;scale=Math.min(width/9.7,height/7.9);
+  width=canvas.clientWidth;height=canvas.clientHeight;scale=Math.min(width/9.7,height/8.8);
   canvas.width=width*d;canvas.height=height*d;ctx.setTransform(d,0,0,d,0,0);draw(performance.now());
  }
  const ob=new ResizeObserver(resize);ob.observe(canvas);resize();

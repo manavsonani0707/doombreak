@@ -43,7 +43,7 @@ export function puzzle(kind,d,round){
 
 export function mountExtra(root,opts,kind){
   let round=0,clean=true,done=false;
-  const d=opts.level||challengeLevel(), target=5, seq=kind==='sequence';
+  const d=opts.level||challengeLevel(), target=opts.rounds, seq=kind==='sequence';
   function draw(){
     const q=fresh(kind,()=>puzzle(kind,d,round),p=>p.question);
     root.innerHTML=`<div class="section-header"><h2>${seq?'Sequence Trail':'Math Mosaic'}</h2><b>${round+1} / ${target}</b></div>
@@ -55,12 +55,12 @@ export function mountExtra(root,opts,kind){
     root.querySelector('#extra-hint').onclick=()=>{clean=false;playTap('hint');say(q.hint)};
     root.querySelectorAll('[data-answer]').forEach(btn=>btn.onclick=()=>{
       if(done||!btn.isConnected)return;
-      if(+btn.dataset.answer!==q.answer){clean=false;btn.disabled=true;playGentleNudge();say('Try another number. '+q.hint);return}
+      if(+btn.dataset.answer!==q.answer){return opts.fail()}
       if(++round<target){playTap();draw();return}
       done=true;
       playWin();
       (opts.win||recordGameWin)({axis:seq?'pattern':'agility',solvedFirstTry:clean,markBrainSpark:opts.markBrainSpark});
-      root.innerHTML='<h2>Five solved!</h2><button class="pill-btn" id="extra-again">Play again</button>';
+      root.innerHTML='<h2>Set complete!</h2><button class="pill-btn" id="extra-again">Play again</button>';
       root.querySelector('#extra-again').onclick=()=>opts.onComplete?.();
     });
   }

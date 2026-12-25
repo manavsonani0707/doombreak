@@ -1463,3 +1463,62 @@ html:not([lang=en]) .bottom-nav{border-radius:20px}
 button.prism{border:1px solid #a178ed77}
 .guest-banner{margin:12px 0;padding:12px 18px}
 @media(max-width:510px){.tools{flex-wrap:wrap}.tools #wallet{font-size:12px}.prism{padding:3px 4px}}
+
+/* Release 19 · clear action hierarchy and compact puzzle controls */
+body .pill-btn,body .icon-pill,.tools button,.filters button,.tabs button,.league-tabs button,.segmented button,body .choice-btn{border-radius:9px;font-weight:650;letter-spacing:0;transition:background .16s,border-color .16s,transform .16s}
+body .pill-btn.primary,.tools #install{box-shadow:inset 0 -3px #10224425,inset 0 1px #ffffff36}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--sage);outline-offset:3px}
+button:active:not(:disabled){transform:translateY(1px)}
+.tools #guide{background:var(--surface);color:var(--ink);border:1px solid var(--border)}
+.tools #wallet,.tools #gems{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:60px;font-variant-numeric:tabular-nums}
+.tools .ready-pay:after{content:"";position:absolute;right:-3px;top:-3px;width:10px;height:10px;border:2px solid var(--surface);border-radius:50%;background:#fa6145}
+.run-line,.boss-strip,.boss-banner,.f-intro,.dials,.thread-label,.customize{display:flex;align-items:center;gap:12px;justify-content:space-between;flex-wrap:wrap}
+.run-line{font-size:.86rem;font-weight:650;color:var(--muted);font-variant-numeric:tabular-nums}
+time[role=timer]{color:var(--sage-deep);font-weight:800;font-size:1rem;font-variant-numeric:tabular-nums;min-width:48px;text-align:center}
+time.urgent{color:#d84937}
+.run-line+progress{width:100%;height:5px;margin:8px 0 16px}
+.run-slot h2{margin:0}
+.run-slot .section-header{flex-wrap:wrap;gap:8px}
+.run-slot p{margin-block:10px}
+.boss-strip,.boss-banner{background:linear-gradient(118deg,var(--surface),var(--sage-soft));padding:14px 18px;border:1px solid var(--border);border-radius:15px}
+.boss-banner{margin-block:18px}
+.boss-banner .crest{width:clamp(62px,16vw,120px);margin:0 auto}
+.boss-banner div{flex:1 1 190px}
+.boss-banner h2{margin:6px 0}
+.game-card{position:relative;overflow:hidden}
+.game-card:after{content:"";position:absolute;right:-35px;bottom:-45px;width:100px;height:100px;border:1px solid var(--border);border-radius:50%;box-shadow:0 0 0 9px var(--surface),0 0 0 10px var(--border);pointer-events:none;opacity:.45}
+.game-desc{position:relative;z-index:1}
+.f-intro{justify-content:flex-start;flex-wrap:nowrap}
+.f-intro svg{width:62px;flex:none;background:#163560;border-radius:20px}
+.faq>details{border-top:1px solid var(--border);padding:12px 0}
+.faq summary{cursor:pointer;font-weight:650;padding:5px}
+.faq details details{padding:7px 11px;margin-top:6px;border-radius:8px;background:var(--surface-soft)}
+.faq details p{margin:6px}
+.faq+a,.bot-row a{text-decoration:none}
+.customize>*{flex:1 1 108px;text-align:left}
+.customize select{display:block;width:100%;margin-top:6px;min-height:44px}
+.dials,.thread-label{max-width:310px;margin:12px auto;text-align:center;gap:0}
+.dials>div,.thread-label span{flex:1}
+.dials button{display:block;margin:9px auto;width:54px;height:42px;background:var(--sage-soft);color:var(--ink);border-radius:8px;font-size:24px}
+.puzzle-stage:has(.thread-label){max-width:270px;margin:auto;text-align:center}
+.puzzle-grid.five-grid button{aspect-ratio:auto;min-height:46px;font-size:clamp(.88rem,3.6vw,1rem);font-weight:750}
+.puzzle-grid:has(.pipe){width:calc(100% - 40px);gap:2px}
+.puzzle-grid .pipe{border-radius:4px;position:relative}
+.pipe svg{display:block}
+.pipe.flowing{color:#189bea;background:#3ab1ff22}
+.pipe.inlet:before,.pipe.outlet:after{position:absolute;font:bold 10px system-ui;color:var(--ink)}
+.pipe.inlet:before{content:'IN';right:calc(100% + 4px)}
+.pipe.outlet:after{content:'OUT';left:calc(100% + 2px)}
+.puzzle-stage .pipe.inlet,.puzzle-stage .pipe.outlet{outline:2px solid #edae39;z-index:1}
+#sheet [data-claim]{min-width:86px}
+#sheet .bot-row span{flex:1 1 128px}
+html body .bottom-nav{border-radius:17px}
+html body .bottom-nav .nav-btn{border-radius:11px}
+@media(max-width:940px){
+ html:not([data-hide-frosta]) body:has(#gym-arena,.contest) #frost{bottom:calc(14px + env(safe-area-inset-bottom));z-index:41}
+ .topbar .tools{gap:5px}
+ #bubble{pointer-events:none}
+}
+@media(max-width:390px){.topbar .tools .icon-pill{padding-inline:5px;font-size:.73rem}.run-line{gap:6px}}
+@media(prefers-reduced-motion:reduce){body button{transition:none!important}}
+

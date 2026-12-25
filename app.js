@@ -3,7 +3,7 @@ import {startClock} from './clock.js';
 import {invite} from './duel.js';
 import {setupProfile} from './profile.js';
 import {startLanguages,changeLanguage} from './locale.js';
-import {LOCAL_USER} from './state.js';
+import {LOCAL_USER,rewardRows,waiting,claim} from './state.js';
 import {autoBackup} from './online.js';
 import {STORAGE_KEY,SESSION} from './state.js';
 import {renderLeague} from './league.js';
@@ -92,23 +92,39 @@ async function notify(reg,test=false){
    icon:new URL('icon-192.png',location.href).href, tag:test?'doombreak-test':'doombreak-update'
  });
 }
-$('looks').onclick=()=>{
- show(tr(3),`<p class="small muted">DoomBreak · Release 18</p><label>${tr(13)} <select id="ui-language" translate="no">${Object.entries(interfaceLanguages).map(([id,name])=>`<option value="${id}">${name}</option>`).join('')}</select></label><p class="small muted">Choose your language. Your browser can download an extra language pack for longer text.</p><small>Some text may stay in English without a language pack.</small><p><label><input type="checkbox" id="show-frosta"> ${tr(14)}</label></p><p><label><input type="checkbox" id="calm-motion"> ${tr(15)}</label></p><button class="pill-btn" id="settings-sound">${tr(getState().soundEnabled?5:6)}</button><p><label><input type="checkbox" id="music-choice"> Background music</label></p><label>Music volume <input id="music-level" type="range" min="0" max="100"></label><h3>Theme</h3><div class="looks">${Object.entries(themes).map(([id,label])=>`<button class="choice-btn" data-look="${id}"><i></i>${label}</button>`).join('')}</div><p class="small muted">System follows your device. Match world changes the colors when you switch worlds.</p>
- <h3>Update alerts</h3><p id="alert-status" aria-live="polite" class="small"></p>
+function settings(section='Display'){
+ const contents={
+ Language:`<label>${tr(13)} <select id="ui-language" translate="no">${Object.entries(interfaceLanguages).map(([id,name])=>`<option value="${id}">${name}</option>`).join('')}</select></label><p class="small muted">Choose your language. Your browser can download an extra language pack for longer text.</p><small>Some text may stay in English without a language pack.</small>`,
+ Display:`<p><label><input type="checkbox" id="show-frosta"> ${tr(14)}</label></p><p><label><input type="checkbox" id="calm-motion"> ${tr(15)}</label></p>`,
+ Audio:`<button class="pill-btn" id="settings-sound">${tr(getState().soundEnabled?5:6)}</button><p><label><input type="checkbox" id="music-choice"> Background music</label></p><label>Music volume <input id="music-level" type="range" min="0" max="100"></label>`,
+ Theme:`<div class="looks">${Object.entries(themes).map(([id,label])=>`<button class="choice-btn" data-look="${id}"><i></i>${label}</button>`).join('')}</div><p class="small muted">System follows your device. Match world changes the colors when you switch worlds.</p>
+ `,
+ Updates:`<p>DoomBreak · Release 19</p><p id="alert-status" aria-live="polite" class="small"></p>
  <button id="alerts" class="pill-btn primary">Enable alerts</button>
- <button id="test-alert" class="pill-btn" hidden>Test alert</button>`);
- audioOptions();
- $('ui-language').value=pref('lang','en');
- $('ui-language').onchange=e=>{save('lang',e.target.value);changeLanguage(e.target.value);appearance();$('looks').onclick()};
+ <button id="test-alert" class="pill-btn" hidden>Test alert</button>`
+ };
+ show(section,contents[section]+'<p><button class="link" id="back-profile">Back to menu</button></p>');
+ $('back-profile').onclick=()=>$('profile').click();
+ if(section==='Updates')setupAlerts();
+ if(section==='Language'){
+  $('ui-language').value=pref('lang','en');
+  $('ui-language').onchange=e=>{save('lang',e.target.value);changeLanguage(e.target.value);appearance();settings(section)};
+ }
+ if(section==='Display'){
  $('show-frosta').checked=pref('frosta','1')==='1';$('show-frosta').onchange=e=>{save('frosta',e.target.checked?'1':'0');appearance()};
  $('calm-motion').checked=pref('motion','0')==='1';$('calm-motion').onchange=e=>{save('motion',e.target.checked?'1':'0');appearance()};
- $('settings-sound').onclick=()=>{toggleSound();$('settings-sound').textContent=tr(getState().soundEnabled?5:6)};
- applyInterface(getState().soundEnabled);
- setupAlerts();
+ 
+ }
+ if(section==='Audio'){
+  audioOptions();
+  $('settings-sound').onclick=()=>{toggleSound();soundtrack();$('settings-sound').textContent=tr(getState().soundEnabled?5:6)};
+ }
  const update=()=>sheet.querySelectorAll('[data-look]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.look===getState().theme));
  update();
  sheet.querySelectorAll('[data-look]').forEach(b=>b.onclick=()=>{setPreferences({theme:b.dataset.look});update()});
 };
+
+$('looks').onclick=()=>settings();
 let difficulty='', misses=0;
 document.addEventListener('frosta-miss',e=>{
   if(!Object.prototype.hasOwnProperty.call(help,e.detail))return;
@@ -125,7 +141,7 @@ $('sound-toggle').onclick=()=>{toggleSound();playTap('hero',getState().heroId)};
 function navigate(next,opts={}){
  if($('bubble')&&(next!=='today'||cleanup))$('bubble').hidden=true;
  cleanup?.();
- route=next;main.dataset.screen=next;delete main.dataset.league;soundtrack();
+ route=next;main.dataset.screen=next;delete main.dataset.league;if(route!=='league')soundtrack();
  document.querySelectorAll('[data-route]').forEach(b=>{
    const active=b.dataset.route===route;
    b.classList.toggle('active',active);
@@ -145,7 +161,7 @@ function toast(message){
 const labels=['Frustrating','Disappointing','Needs work','Could be better','Okay','Good','Enjoyable','Great','Almost perfect','Loved it'];
 function ask(){
  const r=getState().rating;
- if(!r.pending||r.dismissed||r.value||!review.hidden||sheet.open||!modal.classList.contains('hidden'))return;
+ if(document.querySelector('.run-slot,.contest')||!r.pending||r.dismissed||r.value||!review.hidden||sheet.open||!modal.classList.contains('hidden'))return;
  review.hidden=false;
  review.classList.add('invite');
  review.innerHTML='<button id="rate-now">☆ Rate your break</button><button aria-label="Remind me later" id="later">Later</button>';
@@ -239,10 +255,36 @@ document.addEventListener('click',e=>{
  }
 },true);
 let prior=snapshot(getState());
-$('wallet').onclick=()=>navigate('league',{view:'shop'});
+function indicate(){
+ for(const [id,key] of [['wallet','coins'],['gems','prisms']]){
+  $(id).classList.toggle('ready-pay',waiting(key)>0);
+  $(id).title=waiting(key)+' to claim';
+ }
+}
+function rewards(key,msg=''){
+ const p=getState().progression,name=key==='coins'?'Glow':'Prisms';
+ const top=sheet.scrollTop;
+ show(name+' rewards',`<div class="db-split"><h3>${p[key]} ${name}</h3><b>${waiting(key)} to claim</b></div>
+ <p role="status">${msg||'Rewards build up until you claim them.'}</p>
+ ${Object.entries(rewardRows[key]).map(([id,label])=>{
+ const amount=p.pending[key+'-'+id]||0;
+ return `<div class="bot-row db-split"><span>${label}</span><button class="pill-btn ${amount?'primary':''}" data-claim="${id}" ${amount?'':'disabled'}>${amount?'Claim '+amount:'Locked'}</button></div>`
+ }).join('')}`);
+ if(msg)sheet.scrollTop=top;
+ sheet.querySelectorAll('[data-claim]').forEach(b=>b.onclick=()=>{
+  const val=p.pending[key+'-'+b.dataset.claim];
+  rewards(key,claim(key,b.dataset.claim)?val+' '+name+' added.':'Could not save. Reload to check your balance.');
+ });
+}
+document.addEventListener('open-shop',()=>navigate('league',{view:'shop'}));
+$('wallet').onclick=()=>rewards('coins');
+$('gems').onclick=()=>rewards('prisms');
+indicate();
 $('crystals').textContent=getState().progression.prisms;
 $('balance').textContent=getState().progression.coins;
 subscribe(s=>{
+ indicate();
+ for(const el of document.querySelectorAll('[data-balance]'))el.textContent=s.progression[el.dataset.balance];
  $('crystals').textContent=s.progression.prisms;
  $('balance').textContent=s.progression.coins;
  appearance();
@@ -264,7 +306,7 @@ function rollover(){
 setInterval(rollover,15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollover()});
 window.addEventListener('storage',e=>{if(e.key===LOCAL_USER||e.key===SESSION||e.key===STORAGE_KEY && e.newValue && document.hidden) location.reload()});
-setupProfile({navigate,show});startClock();
+setupProfile({navigate,show,settings});startClock();
 startLanguages();
 appearance();let returnLeague=false;try{returnLeague=!!sessionStorage.getItem('db-league-return');sessionStorage.removeItem('db-league-return')}catch{}const initial=sessionStorageSafeRoute();function startLink(){
  const ticket=readRace(location.hash)||invite();
@@ -273,7 +315,7 @@ appearance();let returnLeague=false;try{returnLeague=!!sessionStorage.getItem('d
  navigate('league',{view:ticket.race?'legend':'friend',ticket});
  return true;
 }
-if(!startLink())returnLeague?navigate('league'):navigate(initial,initial==='league'?{view:'online'}:{});
+if(!startLink())returnLeague?navigate('league',{view:'online'}):navigate(initial,initial==='league'?{view:'online'}:{});
 window.addEventListener('hashchange',startLink);schedule();autoBackup();
 function sessionStorageSafeRoute(){try{const back=sessionStorage.getItem('league-back');sessionStorage.removeItem('league-back');if(back)return 'league'}catch{}return 'today'}
 
