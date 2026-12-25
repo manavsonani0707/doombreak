@@ -90,7 +90,7 @@ export function renderBrainGym(root,{navigate,gameId}={}) {
       return;
     }
     root.innerHTML=`<section class="card game-home">
-      <div class="db-split"><h1 class="section-title">Brain games</h1><button class="pill-btn" id="gym-scores">Scoreboard</button>${modePicker()}</div>
+      <div class="db-split"><h1 class="section-title">Brain games</h1>${modePicker()}</div>
       <p class="small muted">${mode==='ranked'?badge(p.rank.name,25)+' '+p.rank.name+' · Win 2 Glow and 10 RP. A first try without hints earns 4 Glow and 20 RP. Daily rewards are extra.':'Earn 1 Glow per win plus daily rewards. Rank stays the same.'}</p>
       ${mode==='ranked'?'<button class="link" id="standings">Offline league</button>':`<div class="segmented" role="group" aria-label="Difficulty">${['auto','chill','balanced','stretch'].map(v=>`<button data-diff="${v}" class="${state.difficulty===v?'active':''}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</div>`}
       </section>
@@ -103,7 +103,6 @@ export function renderBrainGym(root,{navigate,gameId}={}) {
           <h2 class="game-title">${g.title}</h2><span class="game-desc">${g.desc}</span></button>`
       }).join('')}</div>`;
     q('#boss-shortcut').onclick=()=>navigate('league',{view:'boss'});
-    q('#gym-scores').onclick=()=>navigate('league',{view:'scores'});
     if(q('#standings'))q('#standings').onclick=()=>navigate('league');
     root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{setMode(b.dataset.mode);draw()});
     root.querySelectorAll('[data-diff]').forEach(b=>b.onclick=()=>{setDifficulty(b.dataset.diff);draw()});

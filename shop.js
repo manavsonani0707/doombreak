@@ -1,7 +1,6 @@
 import {getState,prismPrices,prices,owned,purchase,setHero,ornaments,decorate} from './state.js';
 import {world} from './worlds.js';
 import {SQUAD_HEROES,renderHeroSvg} from './mascot.js';
-import {cloudReady,onlinePanel} from './online.js';
 const coin='<span class="coin" aria-hidden="true">✦</span>';
 export function shop(panel,navigate){
  const s=getState(),balance=s.progression.coins;
@@ -43,9 +42,4 @@ export function shop(panel,navigate){
    };
    dialog.showModal();
  });
-}
-export function scores(panel,draw){
- if(cloudReady)return onlinePanel(panel,true);
- panel.innerHTML=`<section class="card"><div class="kicker">World scoreboard</div><h1>Top 100</h1><p>The ranking server isn’t connected yet. Only signed-in players who win online ranked matches will appear here.</p><p class="muted">Guest scores, device profiles and friendly matches stay off the board.</p><button class="pill-btn" id="custom-room">Challenge a friend</button></section>`;
- panel.querySelector('button').onclick=()=>draw('friend');
 }

@@ -24,8 +24,8 @@ export function friend(panel,draw,ticket){
  const q=sel=>panel.querySelector(sel);
  let i=0,score=0;
  function view(content){
-  panel.innerHTML=`<section class="card contest friendly"><div class="db-split"><div class="kicker">Friend challenge</div><button class="link" id="leave">Back to Online</button></div>${content}</section>`;
-  q('#leave').onclick=()=>draw('online');
+  panel.innerHTML=`<section class="card contest friendly"><div class="db-split"><div class="kicker">Friend challenge</div><button class="link" id="leave">Back to League</button></div>${content}</section>`;
+  q('#leave').onclick=()=>draw('league');
  }
  function result(first,second){
   const hasBoth=second!=null,received=ticket?.second!=null;

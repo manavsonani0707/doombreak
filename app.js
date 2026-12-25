@@ -3,9 +3,8 @@ import {startClock} from './clock.js';
 import {invite} from './duel.js';
 import {setupProfile} from './profile.js';
 import {startLanguages,changeLanguage} from './locale.js';
-import {LOCAL_USER,rewardRows,waiting,claim} from './state.js';
-import {autoBackup} from './online.js';
-import {STORAGE_KEY,SESSION} from './state.js';
+import {rewardRows,waiting,claim} from './state.js';
+import {STORAGE_KEY} from './state.js';
 import {renderLeague} from './league.js';
 import {interfaceLanguages,pref,save,tr,applyInterface} from './interface.js';
 import {getState,toggleSound,setPreferences,subscribe,todayKey,recordAttempt,rate,countTasks,storageAvailable} from './state.js';
@@ -99,7 +98,7 @@ function settings(section='Display'){
  Audio:`<button class="pill-btn" id="settings-sound">${tr(getState().soundEnabled?5:6)}</button><p><label><input type="checkbox" id="music-choice"> Background music</label></p><label>Music volume <input id="music-level" type="range" min="0" max="100"></label>`,
  Theme:`<div class="looks">${Object.entries(themes).map(([id,label])=>`<button class="choice-btn" data-look="${id}"><i></i>${label}</button>`).join('')}</div><p class="small muted">System follows your device. Match world changes the colors when you switch worlds.</p>
  `,
- Updates:`<p>DoomBreak · Release 19</p><p id="alert-status" aria-live="polite" class="small"></p>
+ Updates:`<p>DoomBreak · Release 20</p><p id="alert-status" aria-live="polite" class="small"></p>
  <button id="alerts" class="pill-btn primary">Enable alerts</button>
  <button id="test-alert" class="pill-btn" hidden>Test alert</button>`
  };
@@ -301,22 +300,22 @@ function rollover(){
  const s=getState();
  if(prior.daily.date===s.daily.date&&prior.progression.season.id===s.progression.season.id)return;
  prior=snapshot(s);
- if(route!=='gym'&&modal.classList.contains('hidden')&&!document.querySelector('.contest,.db-online'))navigate(route);
+ if(route!=='gym'&&modal.classList.contains('hidden')&&!document.querySelector('.contest,.db-backup'))navigate(route);
 }
 setInterval(rollover,15000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollover()});
-window.addEventListener('storage',e=>{if(e.key===LOCAL_USER||e.key===SESSION||e.key===STORAGE_KEY && e.newValue && document.hidden) location.reload()});
+window.addEventListener('storage',e=>{if(e.key===STORAGE_KEY && e.newValue && document.hidden) location.reload()});
 setupProfile({navigate,show,settings});startClock();
 startLanguages();
-appearance();let returnLeague=false;try{returnLeague=!!sessionStorage.getItem('db-league-return');sessionStorage.removeItem('db-league-return')}catch{}const initial=sessionStorageSafeRoute();function startLink(){
+appearance();const initial=sessionStorageSafeRoute();function startLink(){
  const ticket=readRace(location.hash)||invite();
  if(!ticket)return false;
  history.replaceState(null,'',location.pathname+location.search);
  navigate('league',{view:ticket.race?'legend':'friend',ticket});
  return true;
 }
-if(!startLink())returnLeague?navigate('league',{view:'online'}):navigate(initial,initial==='league'?{view:'online'}:{});
-window.addEventListener('hashchange',startLink);schedule();autoBackup();
+if(!startLink())navigate(initial,initial==='league'?{view:'backup'}:{});
+window.addEventListener('hashchange',startLink);schedule();
 function sessionStorageSafeRoute(){try{const back=sessionStorage.getItem('league-back');sessionStorage.removeItem('league-back');if(back)return 'league'}catch{}return 'today'}
 
 const install = $('install');

@@ -32,17 +32,16 @@ export function setupFrosta({show,navigate,suggest}){
     ['Can I decorate my island?','Open World shop and scroll to Island decorations. Choose one to wear or remove.']
    ]],
    ['League and friends',[
-    ['Normal or Ranked?','Normal is for practice. Ranked wins earn local rank points. Online room results have a separate ranking.'],
-    ['How do I challenge a friend?','Choose Online, set the questions and clock, play and send the link. Ask for the result link back. A draw gives no trophy.'],
+    ['Normal or Ranked?','Normal is for practice. Ranked wins earn personal rank points.'],
+    ['How do I challenge a friend?','Choose League, then Friends. Set the questions and clock, play and send the link. Ask for the result link back. A draw gives no trophy.'],
     ['When do seasons change?','Every two months at midnight India time. Open Season to check dates and previous results.'],
-    ['Why am I missing from the scoreboard?','Only verified online ranked wins count. Device profiles, guest games and friend links are excluded.'],
-    ['Can I play offline?','After the game files are saved, you can play puzzles and daily leagues offline. Shared rankings need a connected server.']
+    ['Can I play offline?','After the game files are saved, you can play puzzles and daily leagues offline. No sign-in required.']
    ]],
    ['Settings and progress',[
-    ['How can I save my progress?','Open your profile and choose Backup and restore. Download a backup before clearing your browser. Keep the file private.'],
-    ['Where do I change languages?','Open your profile and choose Language. Some translations require a browser language pack.'],
-    ['How do I turn down the music?','Open your profile, choose Audio and adjust Music volume. Sound off silences all audio.'],
-    ['Can I reduce motion?','Open your profile and select Display to reduce motion or hide Frosta.'],
+    ['How can I save my progress?','Open the game menu and choose Backup and restore. Download a backup before clearing your browser. Keep the file private.'],
+    ['Where do I change languages?','Open the game menu and choose Language. Some translations require a browser language pack.'],
+    ['How do I turn down the music?','Open the game menu, choose Audio and adjust Music volume. Sound off silences all audio.'],
+    ['Can I reduce motion?','Open the game menu and select Display to reduce motion or hide Frosta.'],
     ['How do I install or update?','Use Install or your browser’s Add to Home Screen option. Reopen online and accept the update when prompted.']
    ]],
    ['How to play · 25 games',GAMES.map(g=>['How do I play '+g.title+'?',g.desc,g.id])]

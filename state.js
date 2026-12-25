@@ -256,21 +256,8 @@ function award(task,base=1){
 }
 let sessionOnly=false;
 const listeners = new Set();
-// Resolve positions against both current and rolled-over profiles, independent of login order.
-export function devicePlace(season,points){
- if(!points||account()||!localUser())return null;
- let place=1;
- for(const id of profiles().map(p=>p.id)){
-  const key=storageKey(id);
-  if(key===STORAGE_KEY)continue;
-  try{
-   const p=JSON.parse(localStorage.getItem(key))?.progression;
-   const rp=p?.season?.id===season?p.season.rankedPoints:p?.past?.find(item=>item.id===season)?.points;
-   if(rp>points)place++;
-  }catch{}
- }
- return place;
-}
+// Global/device leaderboards are retired. Keep historical progress and local rank.
+export function devicePlace(){return null;}
 function rollDayIfNeeded(current) {
   const today=todayKey();
   const p=current.progression;
