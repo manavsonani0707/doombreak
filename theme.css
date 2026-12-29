@@ -1522,3 +1522,14 @@ html body .bottom-nav .nav-btn{border-radius:11px}
 @media(max-width:390px){.topbar .tools .icon-pill{padding-inline:5px;font-size:.73rem}.run-line{gap:6px}}
 @media(prefers-reduced-motion:reduce){body button{transition:none!important}}
 
+
+
+/* Rule Rush puzzle tiles */
+.rule-rush-sample{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:12px 0;border:1px solid var(--border);border-radius:14px;background:var(--card)}
+.rule-rush-sample .rule-glyph{font-size:32px;line-height:1}
+.rule-rush-grid{display:grid;grid-template-columns:repeat(var(--rule-size),minmax(0,1fr));gap:8px;margin:14px 0}
+.rule-rush-tile{min-height:54px;border:1px solid var(--border);border-radius:13px;background:var(--surface);color:var(--tile-ink);font-size:clamp(21px,4vw,32px);font-weight:700;cursor:pointer;transition:transform .15s,border-color .15s,background .15s}
+.rule-rush-tile:hover{transform:translateY(-2px);border-color:var(--accent)}
+.rule-rush-tile[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 18%,var(--surface));border-color:var(--accent);cursor:default}
+.rule-rush-tile:disabled{opacity:.85}
+@media(max-width:480px){.rule-rush-grid{gap:5px}.rule-rush-tile{min-height:44px;border-radius:10px}}
