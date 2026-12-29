@@ -2,6 +2,7 @@ import {honors} from './identity.js';
 import {getState,getProgression,storageAvailable} from './state.js';
 import {pref,interfaceLanguages} from './interface.js';
 import {badge} from './badges.js';
+import {publicStats} from './telemetry.js';
 
 export function setupProfile({navigate,show,settings}){
  const el=id=>document.getElementById(id),sheet=el('sheet');
@@ -16,6 +17,14 @@ export function setupProfile({navigate,show,settings}){
    const s=getState(),p=getProgression();
    return `<div class="player-summary">${s.rankMode==='ranked'?badge(p.rank.name,50):'<span aria-hidden="true">✦</span>'}<div><strong>Play without an account</strong><div>${s.rankMode==='ranked'?p.rank.name:'Normal'} · Level ${p.level}</div><small>${storageAvailable()?'Progress stays on this device.':'Progress lasts for this session only.'}</small></div></div>`;
  }
+
+ async function stats(){
+   display('Community play stats','<div id="community-stats" class="player-stats"><div><b>…</b>Approx. browsers</div><div><b>…</b>Game starts</div><div><b>…</b>Installs</div></div><p class="small muted" id="stats-status" role="status">Loading the public totals…</p><p>These are anonymous estimates. No names, email addresses, or game progress are collected.</p><p><button class="pill-btn primary" id="share-game">Share DoomBreak</button> <button class="pill-btn" id="refresh-stats">Refresh</button></p><button id="return-menu" class="link">Back to menu</button>');
+   const load=async()=>{const status=el('stats-status');if(!status)return;status.textContent='Loading the public totals…';try{const values=await publicStats();const grid=el('community-stats');if(!grid)return;grid.innerHTML='<div><b>'+values.players+'</b>Approx. browsers</div><div><b>'+values.plays+'</b>Game starts</div><div><b>'+values.installs+'</b>Installs</div>';status.textContent='Counts are public and approximate; the free counter service can be edited by anyone.'}catch{status.textContent='Stats are temporarily unavailable. Your game still works.'}};
+   el('refresh-stats').onclick=load;
+   el('share-game').onclick=async()=>{const url=location.origin+location.pathname;try{if(navigator.share)await navigator.share({title:'DoomBreak',text:'Try DoomBreak and beat my score.',url});else{await navigator.clipboard.writeText(url);el('stats-status').textContent='Game link copied.'}}catch{try{await navigator.clipboard.writeText(url);el('stats-status').textContent='Game link copied.'}catch{el('stats-status').textContent=url}}};
+   await load();
+ }
  function menu(){
    const items=[
     ['✦','My progress',info],
@@ -29,7 +38,8 @@ export function setupProfile({navigate,show,settings}){
     ['♫','Audio',()=>settings('Audio')],
     ['⚙','Display',()=>settings('Display')],
     ['↻','Updates',()=>settings('Updates')],
-    ['↓','Backup and restore',()=>go('league',{view:'backup'})]
+    ['↓','Backup and restore',()=>go('league',{view:'backup'})],
+    ['◉','Community play stats',stats]
    ];
    display('Game menu',summary()+`<div class="player-rows">${items.map(([icon,label,fn,note],i)=>`<button data-entry="${i}" class="${label==='Achievements'?'medal-link':''}"><span aria-hidden="true" style="flex:0 0 22px">${icon}</span><span>${label}</span>${note?`<small>${note}</small>`:''}</button>`).join('')}</div>`);
    sheet.querySelectorAll('[data-entry]').forEach(b=>b.onclick=items[b.dataset.entry][2]);
