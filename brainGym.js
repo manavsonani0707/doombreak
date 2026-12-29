@@ -12,6 +12,8 @@ import { mountPatternPulse } from './patternPulse.js';
 import { mountEchoGrid } from './echoGrid.js';
 import { mountLogicFlip } from './logicFlip.js';
 import { mountNumberFlow } from './numberFlow.js';
+import { mountRuleRush } from './ruleRush.js';
+import { trackPlay } from './telemetry.js';
 
 export const GAMES = [...arcade,
  {id:'sequence',title:'Sequence Trail',chip:'Pattern recognition',chipClass:'chip-sage',desc:'Find the missing number in a series of sequences.',mount:(r,o)=>mountExtra(r,o,'sequence')},
@@ -56,7 +58,7 @@ export function renderBrainGym(root,{navigate,gameId}={}) {
   const groups={
     Memory:['blink','pairs','echo','sail','word'],
     Focus:['radar','order','odd','ink','maze'],
-    Logic:['lock','light','logic','tower','orchard'],
+    Logic:['lock','light','logic','tower','orchard','ruleRush'],
     Patterns:['weave','pattern','sequence','wire','mirror'],
     Numbers:['orbit','math','number','signal','slide']
   };
@@ -107,7 +109,7 @@ export function renderBrainGym(root,{navigate,gameId}={}) {
     root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{setMode(b.dataset.mode);draw()});
     root.querySelectorAll('[data-diff]').forEach(b=>b.onclick=()=>{setDifficulty(b.dataset.diff);draw()});
     root.querySelectorAll('[data-filter]').forEach(b=>b.onclick=()=>{filter=b.dataset.filter;draw()});
-    root.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>{active=b.dataset.game;playTap(active);draw()});
+    root.querySelectorAll('[data-game]').forEach(b=>b.onclick=()=>{active=b.dataset.game;playTap(active);if(active)void trackPlay();draw()});
   }
   draw();
   return ()=>dispose?.();
