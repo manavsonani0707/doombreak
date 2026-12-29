@@ -19,3 +19,10 @@ Opens directly at: `http://localhost:4173/index.html`
 1. Import your GitHub repo at [vercel.com](https://vercel.com).
 2. Add Environment Variable `GEMINI_API_KEY` = *(your Google AI Studio key from [aistudio.google.com/apikey](https://aistudio.google.com/apikey))*.
 3. Click **Deploy** to get a public `https://doombreak.vercel.app` URL with `/api/nori` active.
+
+
+## Free launch and community counts
+
+DoomBreak is served at https://manavsonani0707.github.io/doombreak/ through GitHub Pages. The repository is public and the site can be opened without an account. The Game menu now includes **Community play stats**, which shows approximate browser counts, game starts, and PWA installs. No names, emails, or save data are sent. The free Counter API stores public totals; anyone can see or alter them, so treat them as rough counts rather than audited analytics. No payment or separate account is required.
+
+Rule Rush is an original logic game added to the existing Games screen. Existing installs use the release 21 cache and can receive the update when they open DoomBreak online.

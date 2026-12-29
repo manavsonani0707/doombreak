@@ -1,12 +1,12 @@
 // Cache only the game under this Pages path. Other sites share the origin.
 const base = self.registration.scope;
 const prefix = 'doombreak-shell-';
-const cacheName = prefix + '20'; // Increment for every release.
+const cacheName = prefix + '21'; // Increment for every release.
 const files = [
   'pipes.js','five.js','run.js','variety.js','ambience.js','island3d.js','regional.js','haven.mp3','isle.mp3','arena.mp3','focus.mp3','race.mp3','leaf.mp3','door.mp3','gem.mp3',
   'index.html','theme.css','manifest.webmanifest','icon-180.png','icon-192.png','icon-512.png',
   'app.js','badges.js','shop.js','duel.js','events.js','profile.js','clock.js','identity.js','locale.js','phrases.js','islands.js','league.js','journey.js','trials.js','online.js','arcade.js','knowledge.js','extraGames.js','interface.js','frosta.js','languages.js','ai.js','brainGym.js','echoGrid.js','logicFlip.js','mascot.js','mindGarden.js',
-  'numberFlow.js','patternPulse.js','scrollBreaker.js','sound.js','state.js','today.js','worlds.js'
+  'numberFlow.js','ruleRush.js','telemetry.js','patternPulse.js','scrollBreaker.js','sound.js','state.js','today.js','worlds.js'
 ].map(file => new URL(file, base).href);
 
 self.addEventListener('install', event => {

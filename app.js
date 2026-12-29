@@ -19,6 +19,8 @@ import {world,reward} from './worlds.js';
 
 const $=id=>document.getElementById(id);
 import {audioOptions,soundtrack} from './ambience.js';
+import {trackInstall} from './telemetry.js';
+window.addEventListener('appinstalled',()=>{void trackInstall()});
 const main=$('app-main'),sheet=$('sheet'),modal=$('modal-root'),review=$('review');
 let route='today',cleanup,askTimer;
 const themes={auto:'System',light:'Light',dark:'Dark',ocean:'Ocean',cosmic:'Cosmic',nature:'Nature',world:'Match world'};
