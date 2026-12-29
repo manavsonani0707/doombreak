@@ -50,7 +50,9 @@ export const GAMES = [...arcade,
     desc: 'Make pairs that add to a target, or pick the larger answer.',
     mount: mountNumberFlow
   }
-,...islands,...newGames];
+,...islands,...newGames,
+ {id:'ruleRush',title:'Rule Rush',chip:'Logic under pressure',chipClass:'chip-coral',glyph:'↻',desc:'A new rule follows every solved board. Find every tile that fits.',mount:mountRuleRush}
+];
 
 export function renderBrainGym(root,{navigate,gameId}={}) {
   let active=gameId,filter='All',dispose;
