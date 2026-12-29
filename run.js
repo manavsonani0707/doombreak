@@ -4,10 +4,10 @@ import {playGentleNudge} from './sound.js';
 // Each mount has its own DOM and lifetime. A late animation cannot score a new board.
 export function runGame(root,game,options={}){
  const level=options.level||challengeLevel(), solo=!game.id, id=game.id;
- const long=['pairs','order','light','maze','mirror','tower','slide','orchard','wire','echo','number','ruleRush'].includes(id);
- const grouped=['math','sequence','ink','word','signal','sail','odd'].includes(id);
+ const long=['pairs','order','light','maze','mirror','tower','slide','orchard','wire','echo','number'].includes(id);
+ const grouped=['math','sequence','ink','word','signal','sail','odd','ruleRush'].includes(id);
  const stage=getProgression().level;
- const rounds=solo?1:long?1+Math.floor(level/4):6+Math.floor(level/2)+Math.floor(stage/100);
+ const rounds=solo?1:id==='ruleRush'?Math.min(6,3+Math.floor(level/100)):long?1+Math.floor(level/4):6+Math.floor(level/2)+Math.floor(stage/100);
  const boards=grouped?1:rounds;
  const seconds=Math.ceil((long?100:26)*rounds*(1-Math.min(.25,(stage-1)/2000)));
  let left=3,index=0,dispose,deadline,timer,done=false,clean=true,token=0;
